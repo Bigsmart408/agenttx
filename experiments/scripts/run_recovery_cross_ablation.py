@@ -23,7 +23,7 @@ from experiments.scripts.experiment_provenance import source_manifest
 
 DATA = Path('/mnt/data/agenttx-runtime')
 PYTHON = '/home/bfq/.venvs/agenttx/bin/python'
-from experiments.scripts.recovery_cross_ablation import VARIANTS, install
+from experiments.scripts.recovery_cross_ablation import VARIANTS, install, context_for_variant
 FILE_COMPONENTS = os.environ.get('AGENTTX_CROSS_FILE_REPORT') == '1'
 if FILE_COMPONENTS:
     VARIANTS = {k: VARIANTS[k] for k in ('context_only', 'filesystem_only', 'agenttx')}
@@ -228,7 +228,8 @@ def swe_worker(cohort, task, harness, variant, folder):
     from experiments.workloads import swe_bench_suite as swe
     policy = VARIANTS[variant][0]
     install(variant, folder, harness=harness)
-    os.environ['AGENTTX_RECOVERY_CONTEXT'] = 'full'
+    context = context_for_variant(variant)
+    os.environ['AGENTTX_RECOVERY_CONTEXT'] = context
     os.environ['AGENTTX_FAULT_SEED'] = '20261018'
     row = bench.run_once(suite='swe', task_name=task, mode=policy, repeat=0,
         cache_root=shared.CACHE, model='gpt-5.6-luna', provider=None, max_turns=None,
@@ -237,7 +238,7 @@ def swe_worker(cohort, task, harness, variant, folder):
         harness_timeout_s=900, harness_output_dir=folder, reasoning_effort='max',
         swe_tasks=swe.load_tasks(shared.CACHE), recovery_input='file' if FILE_COMPONENTS else 'legacy')
     row.update(cohort=cohort.name, source_sha256=read(cohort / 'registration.json')['source_sha256'],
-               context_profile='full', expected_recovery_context_variant='full', formal_eligible=False,
+               context_profile=context, expected_recovery_context_variant=context, formal_eligible=False,
                cross_variant=variant, cross_treatment=read(folder/'cross-treatment.json') if (folder/'cross-treatment.json').exists() else None)
     secrets = private_values()
     save(folder / 'result.json', redact_credentials(row, secrets))
@@ -286,11 +287,13 @@ def preflight(cohort):
     from experiments.scripts import run_codex_swe_recovery as swe
     from experiments.scripts import run_tb_dual_local as tb
     registration=read(cohort/'registration.json')
+    variants = {k: VARIANTS[k] for k in registration['variants']}
+    harnesses = registration['harnesses']
     folder=cohort/'preflight'
     folder.mkdir(exist_ok=False)
     os.chown(folder,1003,1003)
     treatment_groups = {}
-    for variant in VARIANTS:
+    for variant in variants:
         output=folder/('swe-'+variant)
         command=worker_command(cohort,swe,PYTHON,str(Path(__file__).resolve()),'zero-swe-worker',
             '--cohort',str(cohort),'--task','psf__requests-1963','--variant',variant,'--output-dir',str(output))
@@ -299,8 +302,8 @@ def preflight(cohort):
         assert proof['passed']
         treatment_groups.setdefault('swe/psf__requests-1963', []).append(proof['treatment'])
     for task in ('hello-world','privilege-escalation'):
-        for harness in ('sweagent','codex'):
-            for variant,(policy,_) in VARIANTS.items():
+        for harness in harnesses:
+            for variant,(policy,_) in variants.items():
                 # Keep preceding infrastructure probes identical; the wrapper
                 # separately injects and checks the actual registered variant.
                 cell=dict(task=task,harness=harness,policy='clean_recovery')
@@ -316,7 +319,7 @@ def preflight(cohort):
                 assert result['completion_contract_preflight']['cross_treatment']['original_observation_treatment_verified']
                 treatment_groups.setdefault(f'tb/{task}/{harness}', []).append(
                     result['completion_contract_preflight']['cross_treatment'])
-    if FILE_COMPONENTS:
+    if FILE_COMPONENTS and 'micro' in registration.get('benchmarks', []):
         from experiments.scripts.bench_external_recovery_artifacts import motivation_400_cases
         plans = motivation_400_cases()
         selected = [next(c for c in plans if c.suite_slice == family) for family in
@@ -331,12 +334,15 @@ def preflight(cohort):
                 if not result['completed']:
                     raise RuntimeError('micro component preflight failed: '+str(result.get('error')))
                 treatment_groups.setdefault('micro/'+case.plan.trace_id, []).append(result['cross_treatment'])
+    if FILE_COMPONENTS:
         for key, proofs in treatment_groups.items():
-            assert {p['variant'] for p in proofs} == set(VARIANTS), key
+            assert {p['variant'] for p in proofs} == set(variants), key
             for field in ('checkpoint_configuration', 'selected_causal_ids', 'policy_input'):
                 assert len({json.dumps(p[field], sort_keys=True) for p in proofs}) == 1, (key, field)
+            for proof in proofs:
+                assert proof['history_format'] == context_for_variant(proof['variant'])
     save(folder/'proof.json',dict(checked_at=now(),passed=True,external_model_calls=0,
-        swe_variants=list(VARIANTS),tb_variants=list(VARIANTS),tb_harnesses=['sweagent','codex'],
+        swe_variants=list(variants),tb_variants=list(variants),tb_harnesses=harnesses,
         tb_tasks=['hello-world','privilege-escalation'],
         component_settings_equal=FILE_COMPONENTS, paired_probe_groups=len(treatment_groups)))
 
@@ -362,10 +368,10 @@ def result_status(cell, folder):
             # This legacy classifier treats a disclosed file as a leaked step.
             # Validate the new schema above; leave the saved row unchanged.
             classified['fault_location_disclosed'] = False
-        issue = swe.infrastructure_issue(classified, expected_context='full')
+        issue = swe.infrastructure_issue(classified, expected_context=context_for_variant(cell['variant']))
         success = bool(result.get('success'))
     else:
-        issue = tb.infrastructure_issue(result, 'full')
+        issue = tb.infrastructure_issue(result, context_for_variant(cell['variant']))
         success = tb.result_success(result)
     treatment=path.parent/'cross-treatment.json'
     if not issue and (not treatment.exists() or read(treatment).get('variant')!=cell['variant']):
@@ -486,7 +492,7 @@ def run(cohort):
                 command = ['timeout', '--signal=TERM', '--kill-after=30', str(limit), *command]
                 save(folder / 'launch-command.json', command)
                 log = (folder / 'worker.log').open('w')
-                env = dict(os.environ, AGENTTX_CROSS_VARIANT=cell['variant'], AGENTTX_RECOVERY_CONTEXT='full', AGENTTX_FAULT_SEED='20261018' if cell['benchmark'] == 'swe' else '20261019')
+                env = dict(os.environ, AGENTTX_CROSS_VARIANT=cell['variant'], AGENTTX_RECOVERY_CONTEXT=context_for_variant(cell['variant']), AGENTTX_FAULT_SEED='20261018' if cell['benchmark'] == 'swe' else '20261019')
                 process = subprocess.Popen(command, cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT,
                                            stdin=subprocess.DEVNULL, start_new_session=True)
                 cell.update(state='running', started_at=now(), pid=process.pid)

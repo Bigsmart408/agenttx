@@ -11,17 +11,16 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 
-from motivation.plot_motivation_four import configure_style, CM
-from motivation.paper_palette import BAR_PALETTE
+from motivation.plot_motivation_four import configure_style, CM, compact_top_legend
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / 'review/native-clean-observation-sensitivity-20261105'
 SCOPE = 'mutations_or_observations'
 STEM = 'FIG-Motivation-Native-Opportunity'
-# Use Figure 10's fills; the legend identifies agents.
+# Solid gray and hatched white distinguish the two agents.
 AGENT_STYLES = {
-    'sweagent': dict(facecolor=BAR_PALETTE['orange'], edgecolor=BAR_PALETTE['orange']),
-    'codex': dict(facecolor=BAR_PALETTE['teal'], edgecolor=BAR_PALETTE['teal']),
+    'sweagent': dict(facecolor='#999999', edgecolor='#3f3f3f', hatch=''),
+    'codex': dict(facecolor='#ffffff', edgecolor='#3f3f3f', hatch='//'),
 }
 SUITES = ('swe_bench_lite', 'terminal_bench')
 AGENT_LABELS = {'sweagent': 'SWE-agent', 'codex': 'Codex'}
@@ -59,7 +58,7 @@ def main() -> None:
     configure_style()
     plt.rcParams.update({'font.size': 7, 'axes.labelsize': 7,
                          'xtick.labelsize': 6.3, 'ytick.labelsize': 6.3,
-                         'legend.fontsize': 6.5})
+                         'legend.fontsize': 6.5, 'hatch.linewidth': .5})
     report = json.loads((DATA / 'summary.json').read_text())
     fig = plt.figure(figsize=(8.6 * CM, 4.2 * CM))
     dependencies = fig.add_axes([0.13, 0.24, 0.36, 0.55])
@@ -70,6 +69,7 @@ def main() -> None:
     handles, labels = dependencies.get_legend_handles_labels()
     fig.legend(handles, labels, loc='upper center', bbox_to_anchor=(0.55, 1.04),
                ncol=2, handlelength=1.0, handletextpad=0.4, columnspacing=1.3)
+    compact_top_legend(fig)
     (DATA / 'figure-data.json').write_text(json.dumps(dict(
         layout='Two measured panels, each covering both benchmarks and agents; introductory schematic is in Section 3.1.',
         input_summary_sha256=hashlib.sha256((DATA / 'summary.json').read_bytes()).hexdigest(),

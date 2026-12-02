@@ -1855,8 +1855,14 @@ class SharedSemisolate:
         if not step_ids:
             return
         upper = self.sandbox_dir / "upperdir"
+        # Paths restored from the same version may be hard-link aliases even
+        # when their directory trees do not overlap. Copy them together so
+        # LayerStore uses one inode memo instead of splitting the object.
+        version_paths: Dict[int, List[str]] = {}
         for before_step_id, paths in path_groups:
-            self.layers.restore_paths(before_step_id, upper, list(paths))
+            version_paths.setdefault(before_step_id, []).extend(paths)
+        for before_step_id, paths in sorted(version_paths.items()):
+            self.layers.restore_paths(before_step_id, upper, paths)
         self.layers.drop_from(step_ids)
         self._repair_worker_sandbox()
         self._cached_summary = {}

@@ -1,5 +1,5 @@
 {
-  "title": "Recovery granularity on one six-call trajectory",
+  "title": "Recovery granularity on one six-command trajectory",
   "calls": [
     "write B",
     "write C",
@@ -65,6 +65,17 @@
       5
     ]
   },
+  "checkpoints": {
+    "checkpoint_1": {
+      "scope": "turn",
+      "before_call": 3
+    },
+    "checkpoint_2": {
+      "scope": "temporal",
+      "before_call": 4
+    }
+  },
+  "branch_start_before_call": 1,
   "scope_patterns": {
     "effects": "1.2 3.0",
     "temporal": "4 3",
@@ -83,7 +94,7 @@
   "turn_rule_line_width_pt": 0.8,
   "dependency_line_width_pt": 1.4,
   "shared_style": "../design-workflow/generate_diagrams.py",
-  "native_shapes": 37,
+  "native_shapes": 43,
   "text_fit_issues": [],
   "bounds_issues": [],
   "canvas_inches": [
@@ -109,7 +120,7 @@
     "pale": "F3F7FC",
     "purple": "000000",
     "purpale": "F5F5F5",
-    "red": "8C0000",
+    "red": "B40000",
     "redpale": "FFEBEB",
     "green": "008000",
     "greenpale": "E6FFE6",
@@ -146,19 +157,24 @@
     }
   },
   "running_example": {
-    "name": "shared-eight-call-trajectory",
+    "name": "shared-eight-command-trajectory",
     "steps": {
       "E1": "inspect the baseline",
       "E2": "inspect the baseline",
       "E3": "write f1 and return report.json",
       "E4": "read f1 and overwrite f with f2",
-      "E5": "independently write g1 between affected calls",
+      "E5": "independently write g1 between affected commands",
       "E6": "read f2 and delete h",
       "E7": "reuse report.json and create p1 at that path",
       "E8": "read p1"
     },
-    "candidate": [
-      "E3"
+    "reported_files": [
+      "f"
+    ],
+    "reference_checkpoint": "C0 before E3",
+    "file_roots": [
+      "E3",
+      "E4"
     ],
     "selected_steps": [
       "E3",
@@ -271,6 +287,6 @@
   },
   "paper_width_inches": 3.35,
   "body_font_at_paper_width_pt": 7.4,
-  "text_words": 32,
-  "text_characters": 154
+  "text_words": 50,
+  "text_characters": 249
 }

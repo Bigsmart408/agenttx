@@ -1,7 +1,7 @@
 """Shared bar colors from Figure 10 (real-world token comparisons)."""
 
 BAR_PALETTE = {
-    "red": "#b42318",
+    "red": "#b40000",
     "orange": "#d97706",
     "teal": "#16837a",
     "purple": "#7c5aa6",

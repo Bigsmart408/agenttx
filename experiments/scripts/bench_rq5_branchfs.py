@@ -244,21 +244,22 @@ def one(args, item):
     return record
 
 
-def plan(smoke):
+def plan(smoke, depths=DEPTHS, checkpoint_only=False):
     items, rng = [], random.Random(20261117)
     for fs in FILESYSTEMS:
         items.append(dict(filesystem=fs, kind='checkpoint', phase='history-canary', depth=3, repeat=-2))
     for repeat in range(-1, 0 if smoke else 20):
-        batch = [dict(filesystem=fs, kind='io', phase='warmup' if repeat < 0 else 'measure',
-                      size_kib=1024, steps=5, repeat=repeat) for fs in FILESYSTEMS]
+        batch = [] if checkpoint_only else [dict(filesystem=fs, kind='io',
+            phase='warmup' if repeat < 0 else 'measure', size_kib=1024,
+            steps=5, repeat=repeat) for fs in FILESYSTEMS]
         batch += [dict(filesystem=fs, kind='checkpoint', phase='warmup' if repeat < 0 else 'measure',
-                       depth=d, repeat=repeat) for fs in FILESYSTEMS for d in DEPTHS]
+                       depth=d, repeat=repeat) for fs in FILESYSTEMS for d in depths]
         rng.shuffle(batch)
         items.extend(batch)
     for repeat in range(-1, 0 if smoke else 10):
         pairs = []
         for fs in FILESYSTEMS:
-            for d in DEPTHS:
+            for d in depths:
                 enabled = [True, False]
                 rng.shuffle(enabled)
                 pairs.append([dict(filesystem=fs, kind='resources', phase='warmup' if repeat < 0 else 'measure',
@@ -276,7 +277,12 @@ def main():
         parser.add_argument('--'+name, type=Path, required=True)
     parser.add_argument('--one')
     parser.add_argument('--smoke', action='store_true')
+    parser.add_argument('--depths', type=int, nargs='+', default=DEPTHS)
+    parser.add_argument('--checkpoint-only', action='store_true')
     args = parser.parse_args()
+    args.depths = tuple(args.depths)
+    assert args.depths and all(depth > 0 for depth in args.depths)
+    assert len(set(args.depths)) == len(args.depths)
     assert os.geteuid() == 0
     args.devices, backing = {}, {}
     for fs in FILESYSTEMS:
@@ -300,7 +306,7 @@ def main():
     for fs in FILESYSTEMS:
         getattr(args, fs).mkdir()
     assert args.ext4.stat().st_dev != args.xfs.stat().st_dev
-    items = plan(args.smoke)
+    items = plan(args.smoke, args.depths, args.checkpoint_only)
     sources = [Path(__file__), Path(common.__file__), args.branchfs, args.perf,
         Path(__file__).with_name('bench_rq5_partial_overwrite.py'),
         Path(__file__).with_name('bench_rq5_backing_filesystems.py'),
@@ -311,7 +317,8 @@ def main():
                       filesystem_source_modified=False, passthrough=False),
         sources=hashes, backing=backing, model_calls=0, protocol=dict(
             sizes_kib=[1024], steps=5, edit_bytes=4096, non_truncating=True,
-            depths=DEPTHS, checkpoint_repeats=20, io_repeats=20, resource_pairs=10, warmups=1,
+            depths=args.depths, checkpoint_only=args.checkpoint_only,
+            checkpoint_repeats=20, io_repeats=20, resource_pairs=10, warmups=1,
             snapshot='Native create + switch via .branchfs_ctl writes in the worker; preserve old branches.',
             finish='Native leaf-to-parent commits through main, unmount, daemon exit, storage cleanup.',
             latency='Original checkpoint-scaling Rust workload: 100 target + 10 overwritten seed files, 4 KiB.',

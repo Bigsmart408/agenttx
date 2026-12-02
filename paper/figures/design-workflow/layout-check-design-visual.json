@@ -1,7 +1,6 @@
 {
-  "title": "Lancet: checkpoint selection and selective filesystem reconstruction",
+  "title": "State Synchronizer",
   "overview_steps": [
-    2,
     3
   ],
   "baseline": [
@@ -12,7 +11,7 @@
   ],
   "states": [
     {
-      "title": "Current",
+      "title": "Before rollback",
       "upper": [
         "f2",
         "g1",
@@ -27,7 +26,7 @@
       ]
     },
     {
-      "title": "Recovered",
+      "title": "After rollback",
       "upper": [
         "\u2205",
         "g1",
@@ -54,31 +53,6 @@
     "E2",
     "E5"
   ],
-  "filesystem_edges": [
-    [
-      "E3",
-      "E4"
-    ],
-    [
-      "E4",
-      "E6"
-    ],
-    [
-      "E7",
-      "E8"
-    ],
-    [
-      "E3",
-      "E6"
-    ]
-  ],
-  "message_edges": [
-    [
-      "E3",
-      "E7"
-    ]
-  ],
-  "shown_dependency_edges": false,
   "checkpoint_views": [
     {
       "id": "V0",
@@ -118,7 +92,7 @@
   },
   "checkpoint_view_semantics": "merged view over the shared lower baseline",
   "restoration_base": "current filesystem state",
-  "selection_rule": "latest compatible checkpoint before the first selected mutation per path group",
+  "selection_rule": "latest compatible saved state before the first selected mutation per path group",
   "before_images": [
     {
       "object": "f",
@@ -137,281 +111,114 @@
     }
   ],
   "history_is_mounted_layer": false,
-  "baseline_commit": false,
-  "atomic_probe_swap": false,
+  "context_before": [
+    "E5",
+    "E6",
+    "E7",
+    "E8"
+  ],
+  "context_after": [
+    "E5"
+  ],
   "synchronized_outputs": [
     "live upperdir",
     "agent context"
   ],
-  "routing_clearance": {
-    "checkpoint_row_pitch_inches": 0.43,
-    "checkpoint_cell_vertical_gap_inches": 0.13,
-    "upper_cell_horizontal_gap_inches": 0.11
-  },
-  "original_layout_preserved": true,
   "typography": {
-    "family": "Times New Roman",
-    "node_pt": 21,
+    "family": "Nimbus Roman No9 L",
+    "node_pt": 20,
     "annotation_pt": 18,
-    "heading_pt": 21,
+    "heading_pt": 19,
     "bold_headings_only": true,
     "math_symbol_font": "Cambria Math",
     "labels": [
       {
-        "text": "OverlayFS",
-        "size_pt": 21,
+        "text": "3",
+        "size_pt": 20,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "State synchronizer",
+        "size_pt": 19,
         "bold": true,
-        "family": "Times New Roman"
+        "family": "DejaVu Sans"
       },
       {
-        "text": "Current",
-        "size_pt": 21,
-        "bold": true,
-        "family": "Times New Roman"
-      },
-      {
-        "text": "Merged",
+        "text": "Rollback set S",
         "size_pt": 18,
         "bold": false,
-        "family": "Times New Roman"
+        "family": "Nimbus Roman No9 L"
       },
       {
-        "text": "f2",
-        "size_pt": 21,
+        "text": "{E3, E4, E6\u2013E8}",
+        "size_pt": 20,
         "bold": false,
-        "family": "Times New Roman"
+        "family": "Nimbus Roman No9 L"
       },
       {
-        "text": "g1",
-        "size_pt": 21,
+        "text": "Saved versions",
+        "size_pt": 23,
         "bold": false,
-        "family": "Times New Roman"
+        "family": "Nimbus Roman No9 L"
       },
       {
-        "text": "\u2205",
-        "size_pt": 21,
-        "bold": false,
-        "family": "Cambria Math"
-      },
-      {
-        "text": "p1",
-        "size_pt": 21,
-        "bold": false,
-        "family": "Times New Roman"
-      },
-      {
-        "text": "Upper U",
+        "text": "Version",
         "size_pt": 18,
         "bold": false,
-        "family": "Times New Roman"
-      },
-      {
-        "text": "f2",
-        "size_pt": 21,
-        "bold": false,
-        "family": "Times New Roman"
-      },
-      {
-        "text": "g1",
-        "size_pt": 21,
-        "bold": false,
-        "family": "Times New Roman"
-      },
-      {
-        "text": "WH",
-        "size_pt": 21,
-        "bold": false,
-        "family": "Times New Roman"
-      },
-      {
-        "text": "p1",
-        "size_pt": 21,
-        "bold": false,
-        "family": "Times New Roman"
-      },
-      {
-        "text": "Recovered",
-        "size_pt": 21,
-        "bold": true,
-        "family": "Times New Roman"
-      },
-      {
-        "text": "Merged",
-        "size_pt": 18,
-        "bold": false,
-        "family": "Times New Roman"
-      },
-      {
-        "text": "f0",
-        "size_pt": 21,
-        "bold": false,
-        "family": "Times New Roman"
-      },
-      {
-        "text": "g1",
-        "size_pt": 21,
-        "bold": false,
-        "family": "Times New Roman"
-      },
-      {
-        "text": "h0",
-        "size_pt": 21,
-        "bold": false,
-        "family": "Times New Roman"
-      },
-      {
-        "text": "\u2205",
-        "size_pt": 21,
-        "bold": false,
-        "family": "Cambria Math"
-      },
-      {
-        "text": "Upper U",
-        "size_pt": 18,
-        "bold": false,
-        "family": "Times New Roman"
-      },
-      {
-        "text": "\u2205",
-        "size_pt": 21,
-        "bold": false,
-        "family": "Cambria Math"
-      },
-      {
-        "text": "g1",
-        "size_pt": 21,
-        "bold": false,
-        "family": "Times New Roman"
-      },
-      {
-        "text": "\u2205",
-        "size_pt": 21,
-        "bold": false,
-        "family": "Cambria Math"
-      },
-      {
-        "text": "\u2205",
-        "size_pt": 21,
-        "bold": false,
-        "family": "Cambria Math"
-      },
-      {
-        "text": "Lower L",
-        "size_pt": 21,
-        "bold": false,
-        "family": "Times New Roman"
-      },
-      {
-        "text": "f0",
-        "size_pt": 21,
-        "bold": false,
-        "family": "Times New Roman"
-      },
-      {
-        "text": "g0",
-        "size_pt": 21,
-        "bold": false,
-        "family": "Times New Roman"
-      },
-      {
-        "text": "h0",
-        "size_pt": 21,
-        "bold": false,
-        "family": "Times New Roman"
-      },
-      {
-        "text": "\u2205",
-        "size_pt": 21,
-        "bold": false,
-        "family": "Cambria Math"
-      },
-      {
-        "text": "2",
-        "size_pt": 18,
-        "bold": false,
-        "family": "Times New Roman"
-      },
-      {
-        "text": "Select S",
-        "size_pt": 21,
-        "bold": true,
-        "family": "Times New Roman"
-      },
-      {
-        "text": "S = {E3, E4, E6\u2013E8}",
-        "size_pt": 21,
-        "bold": false,
-        "family": "Times New Roman"
-      },
-      {
-        "text": "E5",
-        "size_pt": 21,
-        "bold": false,
-        "family": "Times New Roman"
-      },
-      {
-        "text": "Choose checkpoints",
-        "size_pt": 21,
-        "bold": true,
-        "family": "Times New Roman"
-      },
-      {
-        "text": "Checkpoint",
-        "size_pt": 18,
-        "bold": false,
-        "family": "Times New Roman"
+        "family": "Nimbus Roman No9 L"
       },
       {
         "text": "f",
-        "size_pt": 21,
+        "size_pt": 18,
         "bold": false,
-        "family": "Times New Roman"
+        "family": "Nimbus Roman No9 L"
       },
       {
         "text": "g",
-        "size_pt": 21,
+        "size_pt": 18,
         "bold": false,
-        "family": "Times New Roman"
+        "family": "Nimbus Roman No9 L"
       },
       {
         "text": "h",
-        "size_pt": 21,
+        "size_pt": 18,
         "bold": false,
-        "family": "Times New Roman"
+        "family": "Nimbus Roman No9 L"
       },
       {
         "text": "p",
-        "size_pt": 21,
+        "size_pt": 18,
         "bold": false,
-        "family": "Times New Roman"
+        "family": "Nimbus Roman No9 L"
       },
       {
         "text": "V0",
         "size_pt": 18,
         "bold": false,
-        "family": "Times New Roman"
+        "family": "Nimbus Roman No9 L"
       },
       {
         "text": "f0",
-        "size_pt": 21,
+        "size_pt": 20,
         "bold": false,
-        "family": "Times New Roman"
+        "family": "Nimbus Roman No9 L"
       },
       {
         "text": "g0",
-        "size_pt": 21,
+        "size_pt": 20,
         "bold": false,
-        "family": "Times New Roman"
+        "family": "Nimbus Roman No9 L"
       },
       {
         "text": "h0",
-        "size_pt": 21,
+        "size_pt": 20,
         "bold": false,
-        "family": "Times New Roman"
+        "family": "Nimbus Roman No9 L"
       },
       {
         "text": "\u2205",
-        "size_pt": 21,
+        "size_pt": 20,
         "bold": false,
         "family": "Cambria Math"
       },
@@ -419,29 +226,29 @@
         "text": "V1",
         "size_pt": 18,
         "bold": false,
-        "family": "Times New Roman"
+        "family": "Nimbus Roman No9 L"
       },
       {
         "text": "f2",
-        "size_pt": 21,
+        "size_pt": 20,
         "bold": false,
-        "family": "Times New Roman"
+        "family": "Nimbus Roman No9 L"
       },
       {
         "text": "g1",
-        "size_pt": 21,
+        "size_pt": 20,
         "bold": false,
-        "family": "Times New Roman"
+        "family": "Nimbus Roman No9 L"
       },
       {
         "text": "h0",
-        "size_pt": 21,
+        "size_pt": 20,
         "bold": false,
-        "family": "Times New Roman"
+        "family": "Nimbus Roman No9 L"
       },
       {
         "text": "\u2205",
-        "size_pt": 21,
+        "size_pt": 20,
         "bold": false,
         "family": "Cambria Math"
       },
@@ -449,127 +256,289 @@
         "text": "V2",
         "size_pt": 18,
         "bold": false,
-        "family": "Times New Roman"
+        "family": "Nimbus Roman No9 L"
       },
       {
         "text": "f2",
-        "size_pt": 21,
+        "size_pt": 20,
         "bold": false,
-        "family": "Times New Roman"
+        "family": "Nimbus Roman No9 L"
       },
       {
         "text": "g1",
-        "size_pt": 21,
+        "size_pt": 20,
         "bold": false,
-        "family": "Times New Roman"
+        "family": "Nimbus Roman No9 L"
       },
       {
         "text": "\u2205",
-        "size_pt": 21,
+        "size_pt": 20,
         "bold": false,
         "family": "Cambria Math"
       },
       {
         "text": "\u2205",
-        "size_pt": 21,
+        "size_pt": 20,
         "bold": false,
         "family": "Cambria Math"
       },
       {
-        "text": "Validate",
-        "size_pt": 21,
-        "bold": true,
-        "family": "Times New Roman"
-      },
-      {
-        "text": "Residue audit",
-        "size_pt": 21,
+        "text": "Isolated audit",
+        "size_pt": 23,
         "bold": false,
-        "family": "Times New Roman"
+        "family": "Nimbus Roman No9 L"
       },
       {
-        "text": "3",
+        "text": "Set S",
         "size_pt": 18,
         "bold": false,
-        "family": "Times New Roman"
+        "family": "Nimbus Roman No9 L"
       },
       {
-        "text": "Apply S",
-        "size_pt": 21,
-        "bold": true,
-        "family": "Times New Roman"
-      },
-      {
-        "text": "pass",
+        "text": "File versions",
         "size_pt": 18,
         "bold": false,
-        "family": "Times New Roman"
+        "family": "Nimbus Roman No9 L"
       },
       {
-        "text": "FS",
+        "text": "Validated plan",
+        "size_pt": 18,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "Filesystem",
         "size_pt": 21,
         "bold": false,
-        "family": "Times New Roman"
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "f",
+        "size_pt": 18,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "g",
+        "size_pt": 18,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "h",
+        "size_pt": 18,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "p",
+        "size_pt": 18,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "f",
+        "size_pt": 18,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "g",
+        "size_pt": 18,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "h",
+        "size_pt": 18,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "p",
+        "size_pt": 18,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "Upper U",
+        "size_pt": 18,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "f2",
+        "size_pt": 20,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "\u2205",
+        "size_pt": 20,
+        "bold": false,
+        "family": "Cambria Math"
+      },
+      {
+        "text": "g1",
+        "size_pt": 20,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "g1",
+        "size_pt": 20,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "WH",
+        "size_pt": 20,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "\u2205",
+        "size_pt": 20,
+        "bold": false,
+        "family": "Cambria Math"
+      },
+      {
+        "text": "p1",
+        "size_pt": 20,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "\u2205",
+        "size_pt": 20,
+        "bold": false,
+        "family": "Cambria Math"
+      },
+      {
+        "text": "Merged",
+        "size_pt": 18,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "f2",
+        "size_pt": 20,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
       },
       {
         "text": "f0",
-        "size_pt": 21,
+        "size_pt": 20,
         "bold": false,
-        "family": "Times New Roman"
+        "family": "Nimbus Roman No9 L"
       },
       {
-        "text": "h0",
-        "size_pt": 21,
+        "text": "g1",
+        "size_pt": 20,
         "bold": false,
-        "family": "Times New Roman"
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "g1",
+        "size_pt": 20,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
       },
       {
         "text": "\u2205",
-        "size_pt": 21,
+        "size_pt": 20,
         "bold": false,
         "family": "Cambria Math"
       },
       {
-        "text": "g1",
-        "size_pt": 21,
+        "text": "h0",
+        "size_pt": 20,
         "bold": false,
-        "family": "Times New Roman"
+        "family": "Nimbus Roman No9 L"
       },
       {
-        "text": "Context",
-        "size_pt": 21,
+        "text": "p1",
+        "size_pt": 20,
         "bold": false,
-        "family": "Times New Roman"
+        "family": "Nimbus Roman No9 L"
       },
       {
-        "text": "drop S",
+        "text": "\u2205",
+        "size_pt": 20,
+        "bold": false,
+        "family": "Cambria Math"
+      },
+      {
+        "text": "Shared lower L",
+        "size_pt": 18,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "f0",
+        "size_pt": 20,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "g0",
+        "size_pt": 20,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "h0",
+        "size_pt": 20,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "\u2205",
+        "size_pt": 20,
+        "bold": false,
+        "family": "Cambria Math"
+      },
+      {
+        "text": "Agent context",
         "size_pt": 21,
         "bold": false,
-        "family": "Times New Roman"
+        "family": "Nimbus Roman No9 L"
       },
       {
         "text": "E5/r5",
-        "size_pt": 21,
+        "size_pt": 20,
         "bold": false,
-        "family": "Times New Roman"
+        "family": "Nimbus Roman No9 L"
       },
       {
-        "text": "Selected",
-        "size_pt": 18,
+        "text": "E6/r6",
+        "size_pt": 20,
         "bold": false,
-        "family": "Times New Roman"
+        "family": "Nimbus Roman No9 L"
       },
       {
-        "text": "Retained",
-        "size_pt": 18,
+        "text": "E7/r7",
+        "size_pt": 20,
         "bold": false,
-        "family": "Times New Roman"
+        "family": "Nimbus Roman No9 L"
       },
       {
-        "text": "Restored",
+        "text": "E8/r8",
+        "size_pt": 20,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "Filter S",
         "size_pt": 18,
         "bold": false,
-        "family": "Times New Roman"
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "E5/r5",
+        "size_pt": 20,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
       }
     ]
   },
@@ -581,17 +550,17 @@
     "gap_inches": 0,
     "arrows": [
       {
-        "role": "flow",
-        "color": "black",
+        "role": "select_file_versions",
+        "color": "red",
         "dash": false,
         "points": [
           [
-            3.95,
-            1.58
+            3.1,
+            1.19
           ],
           [
-            4.65,
-            1.58
+            4.69,
+            1.19
           ]
         ],
         "shaft_pt": 1.6,
@@ -599,17 +568,17 @@
         "head_width_pt": 7.2
       },
       {
-        "role": "flow",
-        "color": "black",
+        "role": "audit_calls",
+        "color": "red",
         "dash": false,
         "points": [
           [
-            3.05,
-            4.2
+            1.825,
+            1.38
           ],
           [
-            3.65,
-            4.2
+            1.825,
+            1.95
           ]
         ],
         "shaft_pt": 1.6,
@@ -617,25 +586,17 @@
         "head_width_pt": 7.2
       },
       {
-        "role": "flow",
+        "role": "audit_file_versions",
         "color": "black",
         "dash": false,
         "points": [
           [
-            6.07,
-            5.4
+            4.69,
+            2.2
           ],
           [
-            6.07,
-            5.73
-          ],
-          [
-            1.575,
-            5.73
-          ],
-          [
-            1.575,
-            6.11
+            3.1,
+            2.2
           ]
         ],
         "shaft_pt": 1.6,
@@ -643,17 +604,89 @@
         "head_width_pt": 7.2
       },
       {
-        "role": "flow",
-        "color": "black",
+        "role": "apply_plan",
+        "color": "red",
         "dash": false,
         "points": [
           [
-            3.05,
-            7.03
+            0.57,
+            4.54
           ],
           [
-            3.65,
-            7.03
+            0.94,
+            4.54
+          ]
+        ],
+        "shaft_pt": 1.6,
+        "head_length_pt": 9.0,
+        "head_width_pt": 7.2
+      },
+      {
+        "role": "apply_plan",
+        "color": "red",
+        "dash": false,
+        "points": [
+          [
+            0.57,
+            6.635
+          ],
+          [
+            0.94,
+            6.635
+          ]
+        ],
+        "shaft_pt": 1.6,
+        "head_length_pt": 9.0,
+        "head_width_pt": 7.2
+      },
+      {
+        "role": "restore_files",
+        "color": "red",
+        "dash": false,
+        "points": [
+          [
+            4.62,
+            4.54
+          ],
+          [
+            5.18,
+            4.54
+          ]
+        ],
+        "shaft_pt": 1.6,
+        "head_length_pt": 9.0,
+        "head_width_pt": 7.2
+      },
+      {
+        "role": "restore_files",
+        "color": "red",
+        "dash": false,
+        "points": [
+          [
+            4.62,
+            4.96
+          ],
+          [
+            5.18,
+            4.96
+          ]
+        ],
+        "shaft_pt": 1.6,
+        "head_length_pt": 9.0,
+        "head_width_pt": 7.2
+      },
+      {
+        "role": "filter_context",
+        "color": "red",
+        "dash": false,
+        "points": [
+          [
+            4.95,
+            6.635
+          ],
+          [
+            6.83,
+            6.635
           ]
         ],
         "shaft_pt": 1.6,
@@ -680,25 +713,21 @@
     }
   },
   "line_semantics": {
-    "solid_black_arrow": "workflow",
-    "dashed_black_arrow": "file dependency",
-    "solid_red_arrow": "tool-result reuse",
-    "dashed_red_node": "selected effect or context to withdraw",
-    "dashed_frame": "isolated residue audit",
-    "solid_frame": "normal stage or live application",
-    "empty_node": "absence symbol with a solid gray outline"
+    "solid_red_arrow": "rollback set and plan flow",
+    "solid_black_arrow": "selected versions",
+    "dashed_frame": "isolated audit"
   },
-  "paper_include_width_fraction": 1.0,
-  "primary_font_at_actual_paper_width_pt": 8.18,
-  "native_shapes": 141,
+  "paper_include_width_fraction": 0.9,
+  "primary_font_at_actual_paper_width_pt": 7.01,
+  "native_shapes": 131,
   "text_fit_issues": [],
   "bounds_issues": [],
   "canvas_inches": [
     8.6,
-    8.3
+    7.23
   ],
-  "font": "Times New Roman",
-  "preview_font": "Times New Roman",
+  "font": "Nimbus Roman No9 L",
+  "preview_font": "Nimbus Roman No9 L",
   "reference": {
     "paper": "Don't Let AI Agents YOLO Your Files: Information and Control in Agent-Native Filesystems",
     "venue": "SOSP 2026",
@@ -716,7 +745,7 @@
     "pale": "F3F7FC",
     "purple": "000000",
     "purpale": "F5F5F5",
-    "red": "8C0000",
+    "red": "B40000",
     "redpale": "FFEBEB",
     "green": "008000",
     "greenpale": "E6FFE6",
@@ -726,13 +755,13 @@
     "white": "FFFFFF"
   },
   "running_example": {
-    "name": "shared-eight-call-trajectory",
+    "name": "shared-eight-command-trajectory",
     "steps": {
       "E1": "inspect the baseline",
       "E2": "inspect the baseline",
       "E3": "write f1 and return report.json",
       "E4": "read f1 and overwrite f with f2",
-      "E5": "independently write g1 between affected calls",
+      "E5": "independently write g1 between affected commands",
       "E6": "read f2 and delete h",
       "E7": "reuse report.json and create p1 at that path",
       "E8": "read p1"
@@ -855,7 +884,7 @@
     ]
   },
   "paper_width_inches": 3.35,
-  "body_font_at_paper_width_pt": 8.18,
-  "text_words": 81,
-  "text_characters": 264
+  "body_font_at_paper_width_pt": 7.01,
+  "text_words": 83,
+  "text_characters": 270
 }

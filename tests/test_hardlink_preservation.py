@@ -2,7 +2,7 @@ from pathlib import Path
 import os
 
 from agenttx.commit_wal import _copy_host_entry
-from agenttx.layers import _copy_overlay_tree
+from agenttx.layers import LayerStore, _copy_overlay_tree
 from agenttx.object_identity import (
     HardlinkCatalog,
     HardlinkTopologyError,
@@ -114,3 +114,30 @@ def test_catalog_roundtrip_keeps_object_id(tmp_path: Path) -> None:
     restored = HardlinkCatalog.from_dict(catalog.to_dict())
     rebound = restored.annotate([Effect(str(alias), EffectKind.READ)])[0]
     assert rebound.object_id == original.object_id
+
+
+def test_renamed_alias_shares_saved_version_but_xattr_changes_do_not(tmp_path):
+    upper = tmp_path / "upper"
+    upper.mkdir()
+    first, alias, renamed = (upper / name for name in ("first", "alias", "renamed"))
+    first.write_text("payload")
+    os.link(first, alias)
+    os.setxattr(first, "user.label", b"before")
+    store = LayerStore(tmp_path / "history", defer_materialization=True)
+    fingerprint = "unchanged-content-and-stat-metadata"
+    store.snapshot_before(0, upper, fingerprints={"/first": fingerprint, "/alias": fingerprint})
+
+    alias.rename(renamed)
+    fingerprints = {"/first": fingerprint, "/renamed": fingerprint}
+    store.snapshot_before(1, upper, fingerprints=fingerprints, changed_paths=["/alias", "/renamed"])
+    saved = store.resolve_before(1)
+    assert (saved / "first").samefile(saved / "renamed")
+    assert not (saved / "alias").exists()
+
+    # Dropping ctime from version identity must not lose metadata-only changes.
+    os.setxattr(first, "user.label", b"after")
+    store.snapshot_before(2, upper, fingerprints=fingerprints, changed_paths=["/first", "/renamed"])
+    updated = store.resolve_before(2)
+    assert (updated / "first").samefile(updated / "renamed")
+    assert os.getxattr(updated / "renamed", "user.label") == b"after"
+    assert os.getxattr(saved / "renamed", "user.label") == b"before"

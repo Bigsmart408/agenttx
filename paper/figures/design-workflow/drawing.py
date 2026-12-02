@@ -28,6 +28,13 @@ prs.core_properties.author='Lancet'
 issues=[]
 fontpaths={False:'/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf',True:'/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf'}
 
+def register_font(path):
+    fontconfig = ctypes.CDLL('libfontconfig.so.1')
+    add_font = fontconfig.FcConfigAppFontAddFile
+    add_font.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
+    add_font.restype = ctypes.c_int
+    return bool(add_font(None, str(path).encode()))
+
 # Prefer the same Times New Roman files in the deck and exported figures.
 # STIX General remains a fallback on machines without the Microsoft fonts.
 font_candidates=[]
@@ -45,10 +52,7 @@ for regular in ([] if SVG_FONT==FONT else font_candidates):
  bold=regular.with_name('STIXGeneralBol.ttf')
  if regular.exists() and bold.exists():
   try:
-   fc=ctypes.CDLL('libfontconfig.so.1')
-   fc.FcConfigAppFontAddFile.argtypes=[ctypes.c_void_p,ctypes.c_char_p]
-   fc.FcConfigAppFontAddFile.restype=ctypes.c_int
-   loaded=all(fc.FcConfigAppFontAddFile(None,str(p).encode()) for p in (regular,bold))
+   loaded=all(register_font(path) for path in (regular,bold))
    if loaded:
     SVG_FONT='STIXGeneral';fontpaths={False:str(regular),True:str(bold)}
     break
@@ -77,6 +81,12 @@ class PaperPDFSurface(PDFSurface):
 class Canvas:
  def __init__(self,name):
   self.name=name;self.slide=prs.slides.add_slide(prs.slide_layouts[6]);self.svg=[];self.count=0
+  self.font, self.svg_font, self.fontpaths = FONT, SVG_FONT, fontpaths
+  self.bold_font = None
+ def font_family(self,bold,*,svg=False):
+  if bold and self.bold_font:
+   return self.bold_font
+  return self.svg_font if svg else self.font
  def circle(self,cx,cy,r,stroke='red',fill='white',lw=1.2):
   shape=self.slide.shapes.add_shape(MSO_SHAPE.OVAL,Inches(cx-r),Inches(cy-r),Inches(2*r),Inches(2*r))
   shape.fill.solid();shape.fill.fore_color.rgb=rgb(fill)
@@ -96,13 +106,13 @@ class Canvas:
   tf.clear();tf.word_wrap=False;tf.margin_left=0;tf.margin_right=0;tf.margin_top=0;tf.margin_bottom=0
   tf.vertical_anchor=MSO_ANCHOR.TOP
   lines=text.split('\n');lineheight=size*1.19
-  f=ImageFont.truetype(fontpaths[bold],round(size*4))
+  f=ImageFont.truetype(self.fontpaths[bold],round(size*4))
   for i,line in enumerate(lines):
    p=tf.paragraphs[0] if i==0 else tf.add_paragraph();p.text=line
    # The installed 2000 Times font has no empty-set glyph. Keep mathematical
    # symbols editable with the Office math font; use a matching local fallback.
    symbol=line.strip()=='∅'
-   p.font.name='Cambria Math' if symbol else FONT
+   p.font.name='Cambria Math' if symbol else self.font_family(bold)
    p.font.size=Pt(size);p.font.bold=bold;p.font.color.rgb=rgb(color)
    p.space_before=Pt(0);p.space_after=Pt(0);p.line_spacing=Pt(lineheight)
    p.alignment={'left':PP_ALIGN.LEFT,'center':PP_ALIGN.CENTER,'right':PP_ALIGN.RIGHT}[align]
@@ -110,7 +120,7 @@ class Canvas:
    if actual>w*72+2:issues.append({'slide':self.name,'text':line,'width_pt':round(actual,2),'available_pt':w*72})
    anchor={'left':'start','center':'middle','right':'end'}[align];tx=(x+(w/2 if align=='center' else w if align=='right' else 0))*72
    ty=y*72+size*.94+i*lineheight
-   family='DejaVu Sans' if symbol else SVG_FONT
+   family='DejaVu Sans' if symbol else self.font_family(bold, svg=True)
    self.svg.append(f'<text x="{tx}" y="{ty}" font-family="{family}" font-size="{size}" font-weight="{"bold" if bold else "normal"}" fill="{col(color)}" text-anchor="{anchor}">{esc(line)}</text>')
   if len(lines)*lineheight>h*72+5:issues.append({'slide':self.name,'text':text,'height_pt':len(lines)*lineheight,'available_pt':h*72})
   self.count+=1

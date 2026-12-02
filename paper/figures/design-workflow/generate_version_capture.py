@@ -8,7 +8,7 @@ import generate_diagrams as g
 
 
 def main():
-    s = g.canvas('version-capture-visual', 6.10)
+    s = g.canvas('version-capture-visual', 5.55)
     v = g.DetailStyle(s)
     v.frame(.10, .08, 8.40, 2.22, 'Object history via changed entries', 1)
     entries = [('Base', 'L', 'f0, g0, h0'),
@@ -39,7 +39,6 @@ def main():
     v.arrow([(2.81, 5.14), (3.54, 5.14), (3.54, 4.615), (4.91, 4.615)],
             dash=True, role='file')
 
-    v.label(.18, 5.83, 8.24, 'Release retained mounts at commit / close', note=True)
     report = v.report()
     report.update(title='Incremental object history and retained-mount checkpoints',
                   history=['base L', 'D3=f1', 'D4=f2', 'D5=g1', 'D6=WH(h)'],

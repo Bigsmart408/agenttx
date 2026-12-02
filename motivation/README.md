@@ -17,9 +17,9 @@ protocol directories.
 
 | Phase | Role | Current source | Paper figure |
 |---|---|---|---|
-| MB1--MB2 | Fixed-closure task-length and chronology sweeps | `controlled_case/{controlled_recovery,controlled_position}_*.csv` | `FIG-Motivation-Coarse-Waste` |
+| MB1 | Fixed-closure task-length sweep | `controlled_case/controlled_recovery_*.csv` | `FIG-Motivation-Recovery-Loss` (a,b) |
 | MB1--MB3 summary | Recovery completeness and collateral cost over all 400 paired manifests | controlled and microbenchmark raw CSVs | `FIG-Motivation-Suite` |
-| MB3 | Controlled dependency-value sweep | `microbenchmark/motivation_recovery_raw.csv` | `FIG-Motivation-Dependency` |
+| MB3 | Controlled dependency-value sweep, 160 calls | `microbenchmark_160_20261202/motivation_recovery_raw.csv` | `FIG-Motivation-Recovery-Loss` (c,d) |
 | MB1--MB3 derived view | Coarse-boundary crossover over the same 400 paired manifests | controlled and microbenchmark raw CSVs | `FIG-Motivation-Boundary-Crossover` |
 | Supporting analysis | One-factor sensitivity and robustness | `microbenchmark/sensitivity/*/` | `FIG-Motivation-Sensitivity` (supporting) |
 

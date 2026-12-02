@@ -1,24 +1,24 @@
-\begin{table}[!ht]
+\begin{table}[t]
 \centering
-\caption{\textbf{Dependency rules between tool calls.}
-\small\emph{For $i<j$, $\checkmark$ adds $E_i\rightarrow E_j$;
-$\times$ means the pair alone adds no edge. File accesses refer to related state.}}
+\caption{\textbf{Filesystem and context dependency rules.}}
 \label{tab:dependency-rules}
 \footnotesize
 \setlength{\tabcolsep}{2pt}
-\renewcommand{\arraystretch}{1.12}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lcc@{}}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lcccc@{}}
 \toprule
-Relation & Access order & Edge \\
+ & \multicolumn{4}{c}{\textbf{Read/write combinations}} \\
+\cmidrule(l){2-5}
+\textbf{State domain} & \textbf{RR} & \textbf{RW} & \textbf{WR} & \textbf{WW} \\
 \midrule
-Write--read (WR) & $W_i,\ R_j$ & $\checkmark$ \\
-Write--write (WW) & $W_i,\ W_j$ & $\checkmark$ \\
-Read--write (RW) & $R_i,\ W_j$ & $\times$ \\
-Read--read (RR) & $R_i,\ R_j$ & $\times$ \\
-Mutation--lookup & $W_i,\ N_j$ & $\checkmark$ \\
-Lookup--write & $N_i,\ W_j$ & $\checkmark$ \\
-\midrule
-Result reuse & Result string in arguments & $\checkmark$ \\
+Filesystem & $\times$ & $\checkmark^{*}$ & $\checkmark$ & $\checkmark$ \\
+Agent context & $\times$ & $\times$ & $\checkmark$ & $\times$ \\
 \bottomrule
 \end{tabular*}
+\par\vspace{2pt}
+\begin{minipage}{\linewidth}
+\footnotesize\raggedright
+\emph{For $i<j$, $\checkmark$ adds $E_i\to E_j$;
+$\times$ adds no edge by itself. $^{*}$Conditional RW rule; see text.}
+\end{minipage}
 \end{table}

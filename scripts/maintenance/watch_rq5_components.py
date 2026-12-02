@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Audit the three-benchmark component campaign and retain a readable report."""
+"""Audit the registered component campaign and retain progress and trend reports."""
 from __future__ import annotations
 import argparse
 from datetime import datetime, timezone
@@ -25,6 +25,7 @@ def main():
     cohort=args.cohort
     reg=read(cohort/'registration.json')
     source=Path(reg['frozen_source'])
+    last_snapshot=0
     while True:
         try:
             assert source_manifest(source)['sha256']==reg['source_sha256']
@@ -49,6 +50,17 @@ def main():
                         complete_triads={k:v['complete_triads'] for k,v in analysis['groups'].items()},
                         evidence_issues=analysis['issues'])
             status['infrastructure_exceptions']=analysis['counts'].get('infrastructure_error',0)
+            status['trend_warnings']=[]
+            for group,value in analysis['groups'].items():
+                for comparison in ('fs_benefit_given_agent_rollback','agent_benefit_given_fs_rollback'):
+                    item=value[comparison]
+                    if item['pairs'] >= 10 and item['saved_tokens'] < 0:
+                        status['trend_warnings'].append(dict(group=group,comparison=comparison,
+                            pairs=item['pairs'],saving_pct=item['saving_pct']))
+            status['incomplete_usage_results']=sum(r['state']=='completed' and not r['complete_usage']
+                for r in analysis['rows'])
+            status['progress_age_s']=(datetime.now(timezone.utc)-datetime.fromisoformat(progress['updated_at'])).total_seconds() if progress.get('updated_at') else None
+            status['pause_interruption_resumes']=reg.get('pause_interruption_resumes',[])
             save(cohort/'monitor/latest.json',status)
             with (cohort/'monitor/history.jsonl').open('a') as stream:
                 stream.write(json.dumps(status,ensure_ascii=False)+'\n')
@@ -59,19 +71,30 @@ def main():
                    f"已完成 {analysis['counts'].get('completed',0):,}/{analysis['registered_cells']:,}；基础设施异常 {status['infrastructure_exceptions']}。", '',
                    '三组：仅 FS 回滚、仅 agent 上下文回滚、同步回滚。',
                    '任务、故障、模型预算及 checkpoint 数量与设置沿用原实验；不合并旧定位协议结果。', '',
-                   '| Benchmark / agent | 已记录 | 完整三组 | 增加 FS 的节约 token | 增加 agent 回滚的节约 token |',
-                   '|---|---:|---:|---:|---:|']
+                   '| Benchmark / agent | 已记录 | 完整三组 | 仅上下文成功 | 仅文件成功 | 同步回滚成功 | 增加 FS 的 token 节约 | 增加上下文回滚的 token 节约 |',
+                   '|---|---:|---:|---:|---:|---:|---:|---:|']
             for group,value in analysis['groups'].items():
                 fs=value['fs_benefit_given_agent_rollback']
                 context=value['agent_benefit_given_fs_rollback']
                 def display(item):
-                    return f"{item['saved_tokens']} (n={item['pairs']})" if item['pairs'] else '待匹配'
+                    return f"{item['saving_pct']:+.1f}% (n={item['pairs']})" if item['pairs'] else '待匹配'
+                def success(variant):
+                    item=value['variants'][variant]
+                    return f"{item['successes']}/{item['recorded']}"
                 lines.append(f"| {group} | {sum(v['recorded'] for v in value['variants'].values())} | "
-                             f"{value['complete_triads']} | {display(fs)} | {display(context)} |")
+                             f"{value['complete_triads']} | {success('context_only')} | {success('filesystem_only')} | "
+                             f"{success('agenttx')} | {display(fs)} | {display(context)} |")
             lines+=['', '费用仅比较双方成功且 API 用量完整的任务；失败和未知用量原样保留。',
                     '两项是增加另一组件的条件收益，不计算两项相加的贡献比例。', '',
+                    '负值表示同步回滚使用更多 token；趋势异常仅触发复核，不据此重试或改变任务。',
+                    '暂停中断后续跑单元：'+str(len(status['pause_interruption_resumes']))+'；中断尝试与原始日志保留，费用未知部分不补零。',
                     '停止原因：'+str(status['stop_reason'] or '无')]
             (cohort/'REPORT.md').write_text('\n'.join(lines)+'\n')
+            if time.monotonic()-last_snapshot >= 300 or state != 'running':
+                stamp=datetime.now(ZoneInfo('Asia/Shanghai')).strftime('%Y%m%dT%H%M%S')
+                save(cohort/'monitor/five-minute'/f'{stamp}.json',status)
+                (cohort/'monitor/five-minute'/f'{stamp}.md').write_text('\n'.join(lines)+'\n')
+                last_snapshot=time.monotonic()
             print(json.dumps(status),flush=True)
             if state=='finished':
                 return

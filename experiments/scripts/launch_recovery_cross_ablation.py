@@ -46,6 +46,7 @@ def main():
         PIP_CACHE_DIR='/mnt/data/agenttx-runtime/pip-cache',UV_CACHE_DIR='/mnt/data/agenttx-runtime/uv-cache')
     if registration.get('recovery_input') == 'file':
         env['AGENTTX_CROSS_FILE_REPORT']='1'
+    env['AGENTTX_CROSS_CONTEXTS'] = json.dumps(registration.get('context_by_variant', {}))
     for key,value in env.items():
         command+=['--env',key+'='+value]
     command+=['--entrypoint',python,'sha256:22feb19c04e4b8e8439ecafdfa0cba6430c415e0a8edea86c10e706a2646fed7','-u',

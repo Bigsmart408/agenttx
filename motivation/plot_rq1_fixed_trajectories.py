@@ -21,7 +21,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from motivation.plot_motivation_four import CM, configure_style
+from motivation.plot_motivation_four import CM, configure_style, compact_top_legend
 from motivation.plot_system_micro_final import LABELS, STYLES, frame
 
 DATA = ROOT / "review/rq1-strategy-only-final-20261110"
@@ -33,7 +33,7 @@ FIGURE_POLICIES = ("causal", "root_only", "turn_checkpoint", "temporal_checkpoin
                    "whole_branch_abort")
 FAMILIES = ("mb2_task_length", "mb3_fault_position", "mb4_dependency")
 FIELDS = ("operation_count", "fault_position", "actual_dependency_value")
-TITLES = ("Trajectory length", "Fault position", "Affected-call fraction")
+TITLES = ("Trajectory length", "Fault position", "Fraction affected")
 STEM = "FIG-System-Micro-Recovery"
 
 
@@ -180,24 +180,25 @@ def plot(rows, summary):
                                 color=style["color"], alpha=.10, linewidth=0)
             ax.set_title(f"({chr(97 + row_index * 3 + index)}) {TITLES[index]}",
                          fontsize=8, pad=4)
-            ax.set_ylabel("Valid calls discarded" if row_index == 0 else "Calls withdrawn",
+            ax.set_ylabel("Valid commands discarded" if row_index == 0 else "Commands withdrawn",
                           fontsize=7.5, labelpad=3)
-            ax.set_xlabel(("Original tool calls", "Fault position (%)",
-                           "Later calls affected (%)")[index], fontsize=7.5, labelpad=3)
+            ax.set_xlabel(("Original commands", "Fault position (%)",
+                           "Later commands affected (%)")[index], fontsize=7.5, labelpad=3)
             if index == 0:
                 ax.set_xticks([16, 80, 160])
             else:
                 ax.set_xticks([10, 50, 90] if index == 1 else [0, 50, 100])
-            maximum = 160 if index < 2 else 80
+            maximum = 160
             ax.set_ylim(-maximum * .05, maximum * 1.05)
             ax.set_yticks([0, maximum // 2, maximum])
             frame(ax)
     handles = [Line2D([], [], label=LABELS[p], **STYLES[p]) for p in FIGURE_POLICIES]
     fig.legend(handles=handles, loc="upper center", bbox_to_anchor=(.53, 1.005),
-               ncol=3, fontsize=7, borderpad=.35, columnspacing=1.4,
+               ncol=len(handles), fontsize=7, borderpad=.35, columnspacing=1.4,
                handlelength=1.8, handletextpad=.45, labelspacing=.4)
-    fig.subplots_adjust(left=.065, right=.985, bottom=.14, top=.82,
+    fig.subplots_adjust(left=.065, right=.985, bottom=.14, top=.87,
                         wspace=.32, hspace=.55)
+    compact_top_legend(fig)
     paths = []
     for suffix in ("pdf", "png"):
         path = ROOT / "motivation" / f"{STEM}.{suffix}"
@@ -232,12 +233,12 @@ def write_table(summary):
         r"\begin{table}[!ht]", r"\centering",
         r"\caption{\textbf{Error removal and valid-work retention.}",
         r"\small\emph{Each method has 1,200 fixed-trajectory runs. Percentages and",
-        r"call counts are averaged over runs.}}",
+        r"command counts are averaged over runs.}}",
         r"\label{tab:controlled-policy-results}", r"\footnotesize",
         r"\setlength{\tabcolsep}{2pt}",
         r"\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}",
         r"\toprule",
-        r"Method & \shortstack{Affected\\removed} & \shortstack{Valid\\retained} & \shortstack{Valid\\discarded} & \shortstack{Calls\\withdrawn} \\",
+        r"Method & \shortstack{Affected\\removed} & \shortstack{Valid\\retained} & \shortstack{Valid\\discarded} & \shortstack{Commands\\withdrawn} \\",
         r"\midrule",
     ]
     for policy in FIGURE_POLICIES:

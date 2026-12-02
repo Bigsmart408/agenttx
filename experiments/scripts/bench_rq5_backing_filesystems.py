@@ -23,7 +23,7 @@ FILESYSTEMS = ('ext4', 'xfs')
 LAYERED = ('overlay-sync', 'deltafs', 'agenttx-overlay')
 OPERATIONS = {'create': 'write-files', 'overwrite': 'overwrite-files',
               'rename': 'rename-files', 'unlink': 'unlink-files'}
-DEPTHS = (1, 10, 30)
+DEPTHS = (1, 10, 30, 50, 100)
 
 
 def run_workload(args, name, destination, files):
@@ -153,14 +153,14 @@ def plan(args):
     for repeat in range(-1, 0 if args.smoke else args.checkpoint_repeats):
         batch = [dict(kind='checkpoint', phase='warmup' if repeat == -1 else 'measure',
                       filesystem=fs, variant=v, depth=d, repeat=repeat)
-                 for fs in FILESYSTEMS for v in LAYERED for d in DEPTHS]
+                 for fs in FILESYSTEMS for v in LAYERED for d in args.depths]
         rng.shuffle(batch)
         items.extend(batch)
     for repeat in range(-1, 0 if args.smoke else args.resource_repeats):
         pairs = []
         for fs in FILESYSTEMS:
             for variant in LAYERED:
-                for depth in DEPTHS:
+                for depth in args.depths:
                     modes = [False, True]
                     rng.shuffle(modes)
                     pairs.append([dict(kind='resources', phase='warmup' if repeat == -1 else 'measure',
@@ -181,9 +181,13 @@ def main():
     parser.add_argument('--commit-repeats', type=int, default=10)
     parser.add_argument('--checkpoint-repeats', type=int, default=20)
     parser.add_argument('--resource-repeats', type=int, default=10)
+    parser.add_argument('--depths', type=int, nargs='+', default=DEPTHS)
     parser.add_argument('--smoke', action='store_true')
     parser.add_argument('--one')
     args = parser.parse_args()
+    args.depths = tuple(args.depths)
+    assert args.depths and all(depth > 0 for depth in args.depths)
+    assert len(set(args.depths)) == len(args.depths)
     assert os.geteuid() == 0
     storage = common.load_storage(args.storage)
     if args.one:
@@ -213,7 +217,7 @@ def main():
     hashes = {str(path): common.sha(path) for path in files}
     common.atomic(args.output/'manifest.json', dict(plan=items, kernel=os.uname().release,
         sources=hashes, backing=evidence, model_calls=0, seed=20261117,
-        protocol=dict(files=args.files, file_bytes=4096, depths=DEPTHS, warmups=1,
+        protocol=dict(files=args.files, file_bytes=4096, depths=args.depths, warmups=1,
             commit_repeats=args.commit_repeats, checkpoint_repeats=args.checkpoint_repeats,
             resource_pairs=args.resource_repeats, mount_options='metacopy=on,redirect_dir=on,index=off',
             workloads='Unchanged Rust file operations and checkpoint-scaling commit; 100 targets and 10 seeds.',

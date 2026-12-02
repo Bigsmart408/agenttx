@@ -1,0 +1,268 @@
+{
+  "source_figure": "review/figure11-no-footer-20261126/recovery-ablation.pdf",
+  "source_sha256": "81dc0dbe7a230b4c0fb2c97944466c9884f8915762943f66ade93bc31d401ae1",
+  "precision": "Exact success counts and cost totals; display rounded to one decimal.",
+  "cohorts": [
+    {
+      "cohort": "swe_sweagent",
+      "success_pct": {
+        "context_only": 35.333333333333336,
+        "filesystem_only": 91.33333333333333,
+        "synchronized": 95.0
+      },
+      "comparisons": {
+        "context_only": {
+          "latency_pct": 74.96630969464596,
+          "tokens_pct": 64.73662632717719,
+          "pairs": 98,
+          "source": "original_ablation",
+          "totals": {
+            "context_only": {
+              "tokens": 19371754,
+              "duration_s": 35777.670677999995
+            },
+            "agenttx": {
+              "tokens": 12540620,
+              "duration_s": 26821.199402000013
+            }
+          }
+        },
+        "filesystem_only": {
+          "latency_pct": 96.82990980048208,
+          "tokens_pct": 43.39518772784236,
+          "pairs": 264,
+          "source": "sweagent_fs_comparison",
+          "totals": {
+            "filesystem_only": {
+              "tokens": 62931395,
+              "duration_s": 66183.69396299998
+            },
+            "agenttx": {
+              "tokens": 27309197,
+              "duration_s": 64085.611166999995
+            }
+          }
+        }
+      },
+      "success_counts": {
+        "context_only": 106,
+        "filesystem_only": 274,
+        "synchronized": 285
+      },
+      "original_ablation_success_pct": {
+        "context_only": 35.3,
+        "filesystem_only": 91.0,
+        "synchronized": 91.0
+      },
+      "total_tasks": 300,
+      "original_ablation_official_pass_pct": null,
+      "success_source_by_variant": {
+        "context_only": "original_ablation",
+        "filesystem_only": "sweagent_fs_comparison",
+        "synchronized": "synchronized"
+      }
+    },
+    {
+      "cohort": "swe_codex",
+      "success_pct": {
+        "context_only": 10.0,
+        "filesystem_only": 96.0,
+        "synchronized": 96.0
+      },
+      "comparisons": {
+        "context_only": {
+          "latency_pct": 42.91167019016513,
+          "tokens_pct": 29.854078187330316,
+          "pairs": 30,
+          "source": "original_ablation",
+          "totals": {
+            "context_only": {
+              "tokens": 34808504,
+              "duration_s": 14118.711535
+            },
+            "agenttx": {
+              "tokens": 10391758,
+              "duration_s": 6058.574929
+            }
+          }
+        },
+        "filesystem_only": {
+          "latency_pct": 47.682847705781,
+          "tokens_pct": 35.22808499417731,
+          "pairs": 285,
+          "source": "original_ablation",
+          "totals": {
+            "filesystem_only": {
+              "tokens": 255025611,
+              "duration_s": 105596.780091
+            },
+            "agenttx": {
+              "tokens": 89840639,
+              "duration_s": 50351.551833
+            }
+          }
+        }
+      },
+      "success_counts": {
+        "context_only": 30,
+        "filesystem_only": 288,
+        "synchronized": 288
+      },
+      "original_ablation_success_pct": {
+        "context_only": 10.0,
+        "filesystem_only": 96.0,
+        "synchronized": 98.0
+      },
+      "total_tasks": 300,
+      "original_ablation_official_pass_pct": null,
+      "success_source_by_variant": {
+        "context_only": "original_ablation",
+        "filesystem_only": "original_ablation",
+        "synchronized": "synchronized"
+      }
+    },
+    {
+      "cohort": "tb_sweagent",
+      "success_pct": {
+        "context_only": 0.0,
+        "filesystem_only": 79.66804979253112,
+        "synchronized": 86.30705394190872
+      },
+      "comparisons": {
+        "context_only": {
+          "latency_pct": null,
+          "tokens_pct": null,
+          "pairs": 0,
+          "source": "original_ablation",
+          "totals": {
+            "context_only": {
+              "tokens": 0,
+              "duration_s": 0
+            },
+            "agenttx": {
+              "tokens": 0,
+              "duration_s": 0
+            }
+          }
+        },
+        "filesystem_only": {
+          "latency_pct": 99.20616142691554,
+          "tokens_pct": 94.4948390678226,
+          "pairs": 171,
+          "source": "sweagent_fs_comparison",
+          "totals": {
+            "filesystem_only": {
+              "tokens": 47616301,
+              "duration_s": 135976.63817998348
+            },
+            "agenttx": {
+              "tokens": 44994947,
+              "duration_s": 134897.20317572728
+            }
+          }
+        }
+      },
+      "success_counts": {
+        "context_only": 0,
+        "filesystem_only": 192,
+        "synchronized": 208
+      },
+      "original_ablation_success_pct": {
+        "context_only": 0.0,
+        "filesystem_only": 76.7,
+        "synchronized": 77.5
+      },
+      "total_tasks": 241,
+      "original_ablation_official_pass_pct": {
+        "context_only": 74.5,
+        "filesystem_only": 76.7,
+        "synchronized": 77.5
+      },
+      "success_source_by_variant": {
+        "context_only": "original_ablation",
+        "filesystem_only": "sweagent_fs_comparison",
+        "synchronized": "synchronized"
+      }
+    },
+    {
+      "cohort": "tb_codex",
+      "success_pct": {
+        "context_only": 2.904564315352697,
+        "filesystem_only": 86.72199170124482,
+        "synchronized": 92.5311203319502
+      },
+      "comparisons": {
+        "context_only": {
+          "latency_pct": 63.901647322505845,
+          "tokens_pct": 37.64662924748799,
+          "pairs": 6,
+          "source": "original_ablation",
+          "totals": {
+            "context_only": {
+              "tokens": 29473656,
+              "duration_s": 6806.918141457718
+            },
+            "agenttx": {
+              "tokens": 11095838,
+              "duration_s": 4349.73282428598
+            }
+          }
+        },
+        "filesystem_only": {
+          "latency_pct": 95.00565395213286,
+          "tokens_pct": 92.13046671938869,
+          "pairs": 203,
+          "source": "original_ablation",
+          "totals": {
+            "filesystem_only": {
+              "tokens": 386181428,
+              "duration_s": 147654.2867324301
+            },
+            "agenttx": {
+              "tokens": 355790752,
+              "duration_s": 140279.92069850257
+            }
+          }
+        }
+      },
+      "success_counts": {
+        "context_only": 7,
+        "filesystem_only": 209,
+        "synchronized": 223
+      },
+      "original_ablation_success_pct": {
+        "context_only": 2.9,
+        "filesystem_only": 87.4,
+        "synchronized": 89.1
+      },
+      "total_tasks": 241,
+      "original_ablation_official_pass_pct": {
+        "context_only": 87.4,
+        "filesystem_only": 87.4,
+        "synchronized": 89.1
+      },
+      "success_source_by_variant": {
+        "context_only": "original_ablation",
+        "filesystem_only": "original_ablation",
+        "synchronized": "synchronized"
+      }
+    }
+  ],
+  "success_sources": {
+    "original_ablation": "/var/tmp/agenttx-rq5-components/results/rq5-components-20261119-r2/analysis.json",
+    "original_ablation_sha256": "0e4b59570011fda5a0b702d10d4a89bf1f0d1ea121b348ab761a2c87df9a22bb",
+    "sweagent_fs_comparison": "/var/tmp/agenttx-rq5-components/results/rq5-components-sweagent-compact-20261127-r1/analysis.json",
+    "sweagent_fs_comparison_sha256": "ed7fc176eda87056e8e3206bac62e522b9153bebc8c12bf82e41b75a241d5f01",
+    "original_cost_audit": "review/figure11-data-audit-20261127/audit.json",
+    "denominator": "All planned tasks: 300 SWE-Bench Lite, 241 Terminal-Bench.",
+    "cost_comparisons": "SWE-agent versus FS only: compact rerun; context-only comparisons and all Codex comparisons: original within-campaign pairs.",
+    "context_formats": {
+      "sweagent_fs_comparison": {
+        "filesystem_only": "full",
+        "synchronized": "compact"
+      }
+    },
+    "synchronized": "review/realworld-task-success-20261118/analysis.json",
+    "synchronized_table": "paper/tables/realworld-success.tex"
+  }
+}

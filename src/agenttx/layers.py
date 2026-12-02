@@ -673,18 +673,22 @@ def _copy_snapshot_regular(
     else:
         if source_stat is None:
             source_stat = os.lstat(source)
+        # The fingerprint defines this file version. A rename changes ctime
+        # without changing it; including ctime would split renamed aliases
+        # from unchanged names of the same inode across incremental snapshots.
         fields = (
             source_stat.st_dev,
             source_stat.st_ino,
             source_stat.st_size,
             source_stat.st_mtime_ns,
-            source_stat.st_ctime_ns,
             source_stat.st_mode,
             source_stat.st_uid,
             source_stat.st_gid,
             fingerprint,
+            tuple((name, os.getxattr(source, name, follow_symlinks=False))
+                  for name in sorted(os.listxattr(source, follow_symlinks=False))),
         )
-        encoded = ":".join(str(field) for field in fields).encode("ascii")
+        encoded = ":".join(str(field) for field in fields).encode("utf-8", "surrogateescape")
         blob_name = hashlib.sha256(encoded).hexdigest()
     blob_directory = os.path.join(blob_root, blob_name[:2])
     blob = os.path.join(blob_directory, blob_name)

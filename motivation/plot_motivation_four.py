@@ -31,6 +31,7 @@ from motivation.paper_labels import WORK_LABELS
 ROOT = Path(__file__).resolve().parents[1]
 M0_DIR = ROOT / "experiments" / "results" / "motivation" / "intra_turn"
 MICRO_DIR = ROOT / "experiments" / "results" / "motivation" / "microbenchmark"
+DEPENDENCY_DIR = ROOT / "experiments" / "results" / "motivation" / "microbenchmark_160_20261202"
 CONTROLLED_DIR = ROOT / "experiments" / "results" / "motivation" / "controlled_case"
 EXTERNAL_DIR = (
     ROOT
@@ -67,16 +68,16 @@ STYLES = {
         color="#6b7280", marker="v", linestyle="none", markerfacecolor="none"
     ),
     "root_only": dict(
-        color="#7c5aa6", marker="x", linestyle="--", markeredgewidth=0.9
+        color="#777777", marker="x", linestyle="--", markeredgewidth=0.9
     ),
     "turn_checkpoint_proxy": dict(
-        color="#1b4f72", marker="o", linestyle="--", markerfacecolor="none"
+        color="#333333", marker="o", linestyle="--", markerfacecolor="none"
     ),
     "temporal_step": dict(
-        color="#d97706", marker="x", linestyle=":", markeredgewidth=0.9
+        color="#111111", marker="x", linestyle=":", markeredgewidth=0.9
     ),
     "whole_branch": dict(
-        color="#16837a", marker="D", linestyle="-.", markerfacecolor="none"
+        color="#555555", marker="D", linestyle="-.", markerfacecolor="none"
     ),
     "yolofs": dict(
         color="#7c5aa6", marker="^", linestyle=(0, (4, 1, 1, 1)),
@@ -93,7 +94,7 @@ STYLES = {
         color="#6b7280", marker="v", linestyle=(0, (2, 1)),
         markerfacecolor="none"
     ),
-    "ideal_oracle": dict(color="#b42318", marker="s", linestyle="-"),
+    "ideal_oracle": dict(color="#b40000", marker="s", linestyle="-"),
 }
 
 
@@ -137,6 +138,24 @@ def configure_style() -> None:
     )
 
 
+def compact_top_legend(fig, gap_pt=2.0):
+    """Reduce top-legend whitespace while clearing axes titles and labels."""
+    fig.canvas.draw()
+    renderer = fig.canvas.get_renderer()
+    content_top = max(ax.get_tightbbox(renderer, for_layout_only=True).y1
+                      for ax in fig.axes if ax.get_visible())
+    gaps = []
+    for legend in fig.legends:
+        before = (legend.get_window_extent(renderer).y0-content_top)*72/fig.dpi
+        if before > gap_pt:
+            anchor = legend.get_bbox_to_anchor().transformed(fig.transFigure.inverted())
+            shift = (gap_pt-before)/72/fig.get_figheight()
+            legend.set_bbox_to_anchor((anchor.x0, anchor.y0+shift, anchor.width, anchor.height),
+                                      transform=fig.transFigure)
+        gaps.append(dict(before_pt=before, after_pt=min(before, gap_pt)))
+    return gaps
+
+
 def read_csv(path: Path) -> list[dict[str, str]]:
     with path.open(newline="", encoding="utf-8") as handle:
         return list(csv.DictReader(handle))
@@ -164,12 +183,6 @@ def save_figure(fig, stem: str) -> tuple[Path, Path]:
     return png, pdf
 
 
-def motivation_legend(fig, handles, policies):
-    fig.legend(handles=handles, labels=[LABELS[p] for p in policies],
-               loc="upper center", bbox_to_anchor=(.52, 1.0), ncol=3, fontsize=8,
-               columnspacing=.8, handlelength=1.7, handletextpad=.4, borderpad=.1)
-
-
 def fixed_scope_panel(ax, rows, policies, factor):
     """Count the calls selected by each rule on the same fixed trajectories."""
     points = []
@@ -190,17 +203,14 @@ def fixed_scope_panel(ax, rows, policies, factor):
         style.update(markersize=3, linewidth=1.1, markevery=2)
         ax.fill_between(x, lows, highs, color=style["color"], alpha=.10, linewidth=0)
         ax.plot(x, means, **style)
-    ax.set_ylabel("Calls rolled back", fontsize=8)
-    ax.set_title("(b) Rollback scope", fontsize=8, pad=6)
-    ax.set_ylim(bottom=0)
-    ax.locator_params(axis="y", nbins=3)
+    ax.set_ylabel("Rollback set size", fontsize=8)
     FIXED_FIGURE_AUDIT_DIR.mkdir(parents=True, exist_ok=True)
     (FIXED_FIGURE_AUDIT_DIR / f"{factor}-points.json").write_text(
         json.dumps(dict(source="Fixed trajectories; no agent or model calls",
                         points=points), indent=2) + "\n")
 
 
-def plot_m0() -> tuple[Path, Path]:
+def draw_length_sweep(axes, policies):
     config = json.loads((CONTROLLED_DIR / "config.json").read_text(encoding="utf-8"))
     rows = read_csv(CONTROLLED_DIR / "controlled_recovery_raw.csv")
     turn_counts = tuple(config.get("turn_counts") or ())
@@ -246,10 +256,7 @@ def plot_m0() -> tuple[Path, Path]:
         raise ValueError("M0 correct policies cannot share one correctness line")
 
     # Compare valid-work loss and rollback scope on identical fixed trajectories.
-    fig, axes = plt.subplots(1, 2, figsize=(COLUMN_WIDTH_CM * CM, 4.6 * CM), dpi=300)
     call_counts = np.asarray(turn_counts) * config["turn_width"]
-    policies = (*COARSE_POLICIES, "root_only")
-    legend_handles = {}
     for policy in policies:
         style = dict(STYLES[policy])
         style.update(markersize=4, linewidth=1.35)
@@ -260,24 +267,14 @@ def plot_m0() -> tuple[Path, Path]:
         wasted = grouped_factor_metric(
             grouped, turn_counts, policy, "useful_steps_wasted"
         )
-        handle, = axes[0].plot(call_counts, wasted, label=LABELS[policy], **style)
-        legend_handles[policy] = handle
+        axes[0].plot(call_counts, wasted, label=LABELS[policy], **style)
     fixed_scope_panel(axes[1], rows, policies, "turn_count")
 
+    axes[0].set_xlim(10, 166)
+    axes[0].set_xticks((16, 80, 160))
     for ax in axes:
-        ax.tick_params(axis="both", labelsize=8, pad=2)
-        ax.grid(axis="y", color="#dddddd", linewidth=0.45)
-        ax.set_axisbelow(True)
-        ax.set_xlim(12, 164)
-        ax.set_xticks((16, 80, 160))
-        ax.set_xlabel("Original tool\ncalls", fontsize=8)
-    axes[0].set_ylim(-5, 165)
-    axes[0].set_yticks((0, 80, 160))
-    axes[0].set_ylabel("Valid calls discarded", fontsize=8)
-    axes[0].set_title("(a) Valid calls lost", fontsize=8, pad=6)
-    motivation_legend(fig, [legend_handles[p] for p in policies], policies)
-    fig.subplots_adjust(left=0.15, right=0.98, bottom=0.26, top=0.66, wspace=0.90)
-    return save_figure(fig, "FIG-Motivation-Coarse-Waste")
+        ax.set_ylim(-5, 165)
+        ax.set_yticks((0, 80, 160))
 
 
 def grouped_factor_metric(
@@ -295,16 +292,16 @@ def grouped_factor_metric(
 
 
 def load_primary() -> tuple[list[dict[str, str]], dict]:
-    config = json.loads((MICRO_DIR / "config.json").read_text(encoding="utf-8"))
-    rows = read_csv(MICRO_DIR / "motivation_recovery_raw.csv")
+    config = json.loads((DEPENDENCY_DIR / "config.json").read_text(encoding="utf-8"))
+    rows = read_csv(DEPENDENCY_DIR / "motivation_recovery_raw.csv")
     if config.get("schema") != "agenttx.motivation.microbenchmark/multiturn-v3":
         raise ValueError("M1 requires the multi-turn microbenchmark schema")
     if tuple(config.get("policies") or ()) != MICRO_POLICIES:
         raise ValueError("M1 policy manifest is not the six-policy non-causal set")
     if len(rows) != 1260 or any(row["policy"] == "agenttx_causal" for row in rows):
         raise ValueError("M1 requires 1260 non-causal policy rows")
-    if config.get("turn_counts") != [5] or config.get("turn_widths") != [16]:
-        raise ValueError("M1 requires five 16-operation turns")
+    if config.get("turn_counts") != [10] or config.get("turn_widths") != [16]:
+        raise ValueError("M1 requires ten 16-operation turns")
     dependencies = sorted({float(row["requested_dependency_value"]) for row in rows})
     if len(dependencies) != 21:
         raise ValueError("M1 requires all 21 dependency values")
@@ -401,7 +398,7 @@ def exact_target_is_temporal_suffix(row: dict[str, str]) -> bool:
     return targets == set(range(min(targets), int(row["loop_width"])))
 
 
-def plot_m1() -> tuple[Path, Path]:
+def draw_dependency_sweep(axes, policies):
     rows, _ = load_primary()
     ideal_rows = [row for row in rows if row["policy"] == "ideal_oracle"]
     nonprefix_cases = sum(
@@ -419,34 +416,49 @@ def plot_m1() -> tuple[Path, Path]:
     ):
         raise ValueError("turn and Whole branch must differ")
 
-    policies = ("turn_checkpoint_proxy", "temporal_step", "whole_branch", "ideal_oracle", "root_only")
-    fig, axes = plt.subplots(1, 2,
-                             figsize=(COLUMN_WIDTH_CM * CM, 4.6 * CM), dpi=300)
-    handles = []
     for policy in policies:
-        x, retained = grouped_metric_samples(
-            rows, policy, "valid_retention", factor="actual_dependency_value")
-        y, low, high = paired_bootstrap_summary([1.0-v for v in retained], scale=100)
+        x, discarded = grouped_metric_samples(
+            rows, policy, "useful_steps_wasted", factor="actual_dependency_value")
+        y, low, high = paired_bootstrap_summary(discarded)
         style = dict(STYLES[policy])
         style.update(markersize=3, linewidth=1.1, markevery=2)
         axes[0].fill_between(100*x, low, high, color=style["color"], alpha=.10, linewidth=0)
-        handle, = axes[0].plot(100*x, y, label=LABELS[policy], zorder=3, **style)
-        handles.append(handle)
+        axes[0].plot(100*x, y, zorder=3, **style)
     fixed_scope_panel(axes[1], rows, policies, "actual_dependency_value")
+    axes[0].set_xlim(-3, 103)
+    axes[0].set_xticks((0, 50, 100))
     for ax in axes:
-        ax.set_xlim(-2, 102)
-        ax.set_xticks((0, 50, 100))
-        ax.set_xlabel("Later calls affected\nby the error (%)", fontsize=8)
+        ax.set_ylim(-3, 165)
+        ax.set_yticks((0, 80, 160))
+
+
+def plot_recovery_loss() -> tuple[Path, Path]:
+    policies = (*COARSE_POLICIES, "root_only")
+    fig, axes = plt.subplots(2, 2, figsize=(COLUMN_WIDTH_CM * CM, 6.4 * CM),
+                             dpi=300, sharex="row")
+    draw_length_sweep(axes[0], policies)
+    draw_dependency_sweep(axes[1], policies)
+
+    for ax, panel in zip(axes.flat, ("(a)", "(b)", "(c)", "(d)")):
+        ax.set_title(panel, loc="left", fontsize=8, pad=3)
         ax.tick_params(axis="both", labelsize=8, pad=2)
         ax.grid(axis="y", color="#dddddd", linewidth=0.45)
         ax.set_axisbelow(True)
-    axes[0].set_ylim(-4, 104)
-    axes[0].set_yticks((0, 50, 100))
-    axes[0].set_ylabel("Valid work discarded (%)", fontsize=8)
-    axes[0].set_title("(a) Valid work discarded", fontsize=8, pad=6)
-    motivation_legend(fig, handles, policies)
-    fig.subplots_adjust(left=0.16, right=0.98, bottom=0.26, top=0.66, wspace=0.90)
-    return save_figure(fig, "FIG-Motivation-Dependency")
+
+    fig.supylabel("Valid commands discarded", x=0.015, fontsize=8)
+
+    fig.subplots_adjust(left=.16, right=.98, bottom=.12, top=.85,
+                        wspace=.44, hspace=.66)
+    for row, xlabel in zip(axes, ("Original commands", "Later commands affected (%)")):
+        left, right = (ax.get_position() for ax in row)
+        fig.text((left.x0 + right.x1) / 2, left.y0 - .08, xlabel,
+                 ha="center", va="center", fontsize=8)
+
+    handles, labels = axes[0, 0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper center", ncol=len(policies),
+               fontsize=7.5, columnspacing=.8, handlelength=1.5, handletextpad=.35)
+    compact_top_legend(fig)
+    return save_figure(fig, "FIG-Motivation-Recovery-Loss")
 
 
 def load_controlled_suite() -> list[dict[str, str]]:
@@ -556,7 +568,7 @@ def plot_m2() -> tuple[Path, Path]:
         ("Turn-count sweep", "controlled", "#1b4f72", "o", "--", -0.045),
         ("Fault-position sweep", "controlled-position", "#d97706", "x", ":", 0.0),
         ("Dependency sweep", "m1", "#16837a", "D", "-.", 0.045),
-        ("All 400 cases", None, "#b42318", "s", "-", 0.0),
+        ("All 400 cases", None, "#b40000", "s", "-", 0.0),
     )
     panel_specs = (
         (
@@ -759,7 +771,7 @@ def plot_boundary_crossover() -> tuple[Path, Path]:
     best_line = axes[1].plot(
         x,
         per_case_best,
-        color="#b42318",
+        color="#b40000",
         marker="s",
         linestyle="-",
         label="Per-case better coarse boundary",
@@ -877,7 +889,7 @@ def plot_m4() -> tuple[Path, Path]:
         "18 counterfactual fault roots",
         transform=axes[1].transAxes,
         fontsize=6.2,
-        color="#b42318",
+        color="#b40000",
     )
     fig.legend(
         handles=handles,
@@ -896,14 +908,13 @@ def plot_m4() -> tuple[Path, Path]:
 
 def main() -> int:
     configure_style()
-    outputs = (plot_m0(), plot_m1())
-    for png, pdf in outputs:
-        print(f"wrote {png}")
-        print(f"wrote {pdf}")
+    png, pdf = plot_recovery_loss()
+    print(f"wrote {png}")
+    print(f"wrote {pdf}")
     inputs = [CONTROLLED_DIR / "controlled_recovery_raw.csv",
               CONTROLLED_DIR / "controlled_position_raw.csv",
-              CONTROLLED_DIR / "config.json", MICRO_DIR / "config.json",
-              MICRO_DIR / "motivation_recovery_raw.csv"]
+              CONTROLLED_DIR / "config.json", DEPENDENCY_DIR / "config.json",
+              DEPENDENCY_DIR / "motivation_recovery_raw.csv"]
     (FIXED_FIGURE_AUDIT_DIR / "sources.json").write_text(json.dumps([
         dict(path=str(path), sha256=hashlib.sha256(path.read_bytes()).hexdigest())
         for path in inputs

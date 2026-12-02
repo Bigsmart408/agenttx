@@ -32,6 +32,8 @@ def compare(rows, control, *, require_all_three=False):
 
 def analyze(cohort):
     cells=json.loads((cohort/'cells.json').read_text())
+    registration=json.loads((cohort/'registration.json').read_text())
+    benchmarks=registration.get('benchmarks', ['micro','swe','tb'])
     grouped=defaultdict(dict)
     rows=[]
     issues=[]
@@ -68,10 +70,14 @@ def analyze(cohort):
         if proof.get('policy_input',{}).get('kind')!='file':
             raise RuntimeError('component arm did not receive a file report')
         row.update(variant=cell['variant'],proof=proof,result_path=str(path))
+        if registration.get('context_by_variant'):
+            expected = registration['context_by_variant'][cell['variant']]
+            if proof['history_format'] != expected or row.get('context') != expected:
+                raise RuntimeError('registered context differs from actual context: ' + cell['key'])
         rows.append(row)
         grouped[(cell['benchmark'],cell['harness'],cell['task'])][cell['variant']]=row
     summaries={}
-    for benchmark in ('micro','swe','tb'):
+    for benchmark in benchmarks:
         for harness in ('sweagent','codex'):
             matching={}
             for (b,h,task),variants in grouped.items():

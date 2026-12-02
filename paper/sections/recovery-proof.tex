@@ -1,0 +1,117 @@
+\ifdefined\supplementaryversion\clearpage\fi
+\raggedbottom
+\section{Proof of Selective Recovery}
+\label{app:recovery-proof}
+
+\ifdefined\supplementaryversion
+We prove Theorem~1 of the main paper using the file and result-value reuse
+edges defined in its State Tracer section.
+\else
+We prove Theorem~1 in \S\ref{sec:recovery-correctness} using the file and
+result-value reuse edges defined in \S\ref{sec:version-retention}.
+\fi
+The reference
+checkpoint and saved versions represent prefixes of the same active
+history, incorporating earlier recovery decisions, and accurately record
+file contents, supported metadata, and presence.
+
+\paragraph{Proof of Theorem 1.}
+We first introduce two observations for rollback selection.
+(1) A file request withdraws every active command that modified the reported
+files $F$ after checkpoint $c$; a step request withdraws the specified
+active, uncommitted command $e$. (2) For a recorded edge $u\to v$,
+retaining $v$ after withdrawing $u$ leaves a dependency on a withdrawn command.
+
+We denote the seed commands by $B$, the active command identifiers in execution
+order by $H$, and the direct active dependents of a set $A$ by
+$\operatorname{succ}(A)$. The two observations give the conditions
+for any valid rollback set $T$ under either request type:
+\begin{equation}
+  B\subseteq T,\qquad \operatorname{succ}(T)\subseteq T.
+  \label{eq:rollback-closure}
+\end{equation}
+We denote by $S$ all active commands reachable from $B$, including $B$.
+Forward search gives $B\subseteq S$ and $\operatorname{succ}(S)\subseteq S$,
+establishing both conditions in \eqref{eq:rollback-closure} for the
+selected set of active commands.
+
+\textbf{Fewest withdrawn commands.}
+Suppose a set $T$ satisfying \eqref{eq:rollback-closure} excludes some
+$v\in S$. There is a path from $B$ to $v$. Since $B\subseteq T$, the
+first command outside $T$ on this path has a predecessor inside $T$.
+This contradicts $\operatorname{succ}(T)\subseteq T$. Therefore,
+\begin{equation}
+  S\subseteq T,\qquad |T|\ge |S|.
+  \label{eq:rollback-minimality}
+\end{equation}
+Since $S$ satisfies both conditions, it withdraws the fewest commands
+for either request. We next analyze the recovered state.
+
+For a restored path group $P$, we denote its active modifying commands by
+$M(P)$ and its first selected mutation by $t_P=\min(M(P)\cap S)$.
+Groups include restored directory descendants and are disjoint.
+Acceptance places every retained mutation before $t_P$, while the
+definition of $t_P$ places every selected mutation at or after $t_P$.
+Thus, for each path group,
+\begin{equation}
+  M(P)\setminus S=\{i\in M(P):i<t_P\}.
+  \label{eq:rollback-retained-prefix}
+\end{equation}
+The saved state $X_{t_P^-}$ just before $t_P$ therefore contains the
+result of exactly these retained mutations. We denote the original and
+recovered filesystem states by $X$ and $X^+$, and the union of restored
+groups by $D$. Applying the plan gives
+\begin{equation}
+  X^+(p) =
+  \begin{cases}
+    X_{t_P^-}(p), & p\in P,\\
+    X(p), & p\notin D.
+  \end{cases}
+  \label{eq:rollback-file-state}
+\end{equation}
+All selected file effects lie in $D$, so the update removes them while
+preserving retained work across the filesystem.
+
+\textbf{When recovering a file.}
+Let $X_c$ be the checkpoint state and $t_f$ the first active mutation
+of $f\in F$ after $c$, or $+\infty$ if none exists. Every finite
+$t_f$ belongs to $B$.
+For $f\in P$, forward dependencies give $c<t_P\le t_f$; no active
+command changes $f$ between $c$ and $t_P$, so $X_{t_P^-}(f)=X_c(f)$.
+For $f\notin D$, any mutation after $c$ would place its command in $B$
+and $f$ in $D$, so $X(f)=X_c(f)$. Substituting into
+\eqref{eq:rollback-file-state} gives $X^+|_F=X_c|_F$.
+
+\textbf{When recovering a step.}
+Here $B=\{e\}$. The same search selects $e$ and its dependents, and
+\eqref{eq:rollback-file-state} restores each group to the state
+produced by its retained mutations.
+
+\textbf{Preserving agent context.}
+We denote the ordered command/result pairs by $C$. For either request,
+filtering pairs by their command identifiers gives the following context update:
+\begin{equation}
+  H^+=H\setminus S,\qquad
+  C^+=\operatorname{filter}_{H^+}(C),
+  \label{eq:rollback-context}
+\end{equation}
+where $\operatorname{filter}_{H^+}$ selects the pairs tagged by $H^+$.
+If a retained command has a recorded file or observed-value dependency on a
+withdrawn command, it belongs to
+$\operatorname{succ}(S)\subseteq S$, contradicting its retention.
+Thus $\operatorname{succ}(S)\cap H^+=\varnothing$, so retained pairs
+keep their order and dependencies within the surviving active history.
+
+\paragraph{Corollary 1.}
+\emph{For a fixed set $S$, restoration groups, and saved versions,
+the recovery update $T_S$ satisfies}
+\begin{equation}
+  T_S(T_S(X,H,C))=T_S(X,H,C).
+  \label{eq:rollback-idempotence}
+\end{equation}
+
+\noindent\emph{Proof.}
+Restoring the same versions leaves $X^+$ unchanged. Also,
+$(H\setminus S)\setminus S=H^+$ and
+$\operatorname{filter}_{H^+}(C^+)=C^+$, so the second application
+produces the same state in all three components.

@@ -16,7 +16,7 @@ from pptx.enum.dml import MSO_LINE_DASH_STYLE
 SCOPES = {
     "effects": dict(label="Selected effects", pattern="1.2 3.0",
                     color="7A3E9D", ppt=MSO_LINE_DASH_STYLE.SQUARE_DOT),
-    "temporal": dict(label="Temporal checkpoint", pattern="4 3",
+    "temporal": dict(label="Suffix checkpoints", pattern="4 3",
                      color="D55E00", ppt=MSO_LINE_DASH_STYLE.DASH),
     "turn": dict(label="Turn checkpoint", pattern="7 3 1.2 3",
                  color="0072B2", ppt=MSO_LINE_DASH_STYLE.DASH_DOT),
@@ -74,19 +74,29 @@ def draw():
     boundary(s, "branch", .10, .70, 8.40, 1.97)
     boundary(s, "turn", 2.82, .88, 5.56, 1.61)
     boundary(s, "temporal", 4.15, 1.06, 4.11, 1.25)
-    boundary(s, "effects", 4.25, 1.50, 1.26, .63)
+    boundary(s, "effects", 4.25, 1.45, 1.26, .80)
+
+    markers = (
+        ("branch", .10, .21, "left", "Branch start"),
+        ("turn", 2.82, 1.48, "right", "Checkpoint 1"),
+        ("temporal", 4.15, 2.81, "right", "Checkpoint 2"),
+    )
+    for kind, point_x, label_x, align, label in markers:
+        color = SCOPES[kind]["color"]
+        s.circle(point_x, 1.27, .045, stroke=color, fill=color)
+        style.text(s, label_x, 1.14, 1.24, label, 15, color, align=align)
 
     calls = ["write B", "write C", "write D", "write A", "write E", "read A"]
     for i, (x, label) in enumerate(zip(positions, calls)):
-        state = "candidate" if i == 3 else "selected" if i == 5 else "retained"
-        style.box(s, x, 1.61, 1.02, .44, label, state=state,
-                  size=19, bold=i == 3,
+        state = "root" if i == 3 else "selected" if i == 5 else "retained"
+        style.box(s, x, 1.55, 1.02, .64, f"Command {i+1}\n{label}", state=state,
+                  size=13, bold=i == 3,
                   lw=FAULT_LINE_WIDTH if i == 3 else CALL_LINE_WIDTH)
         status = "fault" if i == 3 else "affected" if i == 5 else "valid"
         style.text(s, x-.08, 2.77, 1.18, status, 18.5,
                    "red" if i in {3, 5} else "green")
-    style.route(s, [(4.88, 1.55), (4.88, 1.25), (7.58, 1.25),
-                    (7.58, 1.55)], kind="flow", lw=DEPENDENCY_LINE_WIDTH)
+    style.route(s, [(4.88, 1.49), (4.88, 1.25), (7.58, 1.25),
+                    (7.58, 1.49)], kind="flow", lw=DEPENDENCY_LINE_WIDTH)
 
     legend(s, "effects", .60, 3.14)
     legend(s, "temporal", 4.55, 3.14)
@@ -94,12 +104,15 @@ def draw():
     legend(s, "branch", 4.55, 3.60)
 
     report = dict(
-        title="Recovery granularity on one six-call trajectory",
+        title="Recovery granularity on one six-command trajectory",
         calls=calls, turns=[[0, 1], [2, 3], [4, 5]],
         faulty_calls=[3], affected_calls=[3, 5],
         independent_calls=[0, 1, 2, 4], filesystem_edges=[[3, 5]],
         scope_calls=dict(effects=[3], temporal=[3, 4, 5],
                          turn=[2, 3, 4, 5], branch=list(range(6))),
+        checkpoints=dict(checkpoint_1=dict(scope="turn", before_call=3),
+                         checkpoint_2=dict(scope="temporal", before_call=4)),
+        branch_start_before_call=1,
         scope_patterns={key: value["pattern"] for key, value in SCOPES.items()},
         scope_colors={key: "#"+value["color"] for key, value in SCOPES.items()},
         scope_line_width_pt=SCOPE_LINE_WIDTH,
@@ -110,12 +123,11 @@ def draw():
         shared_style="../design-workflow/generate_diagrams.py",
     )
     notes = (
-        "Six calls across three turns. write A is faulty, read A is affected, "
-        "and all other calls are independent. Four colored outline styles show "
-        "selected invocation effects, the suffix after a temporal checkpoint, "
-        "the suffix after a turn-boundary checkpoint, and whole-branch abort. "
-        "Selected-effects control does not automatically withdraw read A. "
-        "The fault is placed inside Turn 2 to make all four scopes distinct."
+        "Six commands across three turns. Command 4 (write A) is faulty, Command 6 (read A) is affected, "
+        "and all other commands are independent. Four colored outline styles show "
+        "selected invocation effects, the suffix from Checkpoint 2 before Command 4, "
+        "the suffix from Checkpoint 1 at the start of Turn 2, and the branch "
+        "created before Command 1."
     )
     result = style.finish(s, "Lancet-Recovery-Granularity.pptx",
                           "FIG-Recovery-Granularity.pdf", notes, report)
@@ -130,7 +142,7 @@ def draw():
         '<!doctype html><meta charset="utf-8"><title>Recovery granularity</title>'
         '<style>body{margin:24px;background:white}img{display:block;'
         'width:min(100%,1200px);height:auto;margin:auto}</style>'
-        '<img src="FIG-Recovery-Granularity.svg" alt="One tool-call sequence '
+        '<img src="FIG-Recovery-Granularity.svg" alt="One command sequence '
         'with four recovery-scope outlines">\n')
     print(f"Generated one trajectory with four outlines; "
           f"{result['native_shapes']} editable objects; no layout issues.")

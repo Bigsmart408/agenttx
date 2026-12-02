@@ -101,7 +101,7 @@ Dependency distance and diagnostic references rank candidate starting steps
 for isolated validation.
 
 For each candidate, forward dependency expansion determines which effects
-must be removed together. Localization and expansion connect the failed
+are removed together. Localization and expansion connect the failed
 observation to a recovery set that includes state dependent on the candidate.
 
 \subsection{Isolated Recovery Validation}
@@ -109,7 +109,7 @@ observation to a recovery set that includes state dependent on the candidate.
 For each candidate or candidate group, \system computes the joint filesystem
 and message closure described in Section~\ref{sec:recovery-selection}. Expansion
 alternates until neither dependency relation adds another step. A message
-dependency may introduce a writer with further filesystem descendants, so both
+dependency can introduce a writer with further filesystem descendants, so both
 relations participate before validation. The resulting set defines the entire
 trial plan.
 

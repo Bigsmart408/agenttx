@@ -19,20 +19,38 @@ import matplotlib.pyplot as plt
 from matplotlib import font_manager
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
+from matplotlib.legend_handler import HandlerTuple
 from matplotlib.ticker import MaxNLocator
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from motivation.plot_motivation_four import CM, configure_style, STYLES as MOTIVATION_STYLES
+from motivation.plot_motivation_four import CM, configure_style, compact_top_legend, STYLES as MOTIVATION_STYLES
 from motivation.plot_system_micro_final import STYLES as RQ1_STYLES, frame
 from motivation.paper_palette import BAR_POLICY_COLORS
 from motivation.paper_labels import WORK_LABELS
+from motivation.plot_rq5_storage import (
+    RQ5_PALETTE, VARIANTS as STORAGE_VARIANTS, legend_handle as storage_legend_handle,
+)
 
 DEFAULT = ROOT / "review/realworld-overlapped-search-20261118/analysis.json"
 TRY_ANALYSIS = ROOT / "review/try-realworld-paper-20261118/analysis.json"
 TASK_OUTCOMES = ROOT / "review/realworld-task-success-20261118/analysis.json"
 CONTROLS = ("turn_checkpoint", "temporal_checkpoint", "whole_branch_abort", "root_only")
+COST_VARIANTS = {
+    "causal": "agenttx-overlay",
+    "turn_checkpoint": "native",
+    "temporal_checkpoint": "deltafs",
+    "whole_branch_abort": "branchfs",
+    "root_only": "try",
+    "clean_recovery": "overlay-sync",
+}
+COST_COLORS = {p: RQ5_PALETTE[STORAGE_VARIANTS[v][1]] for p,v in COST_VARIANTS.items()}
+COST_HATCHES = {p: STORAGE_VARIANTS[v][2] for p,v in COST_VARIANTS.items()}
+COST_EDGE_COLORS = {
+    p: "#f0f0f0" if STORAGE_VARIANTS[v][1] == "black" else "#3f3f3f"
+    for p,v in COST_VARIANTS.items()
+}
 STYLES = {
     "causal": dict(RQ1_STYLES["causal"]),
     "temporal_checkpoint": dict(RQ1_STYLES["temporal_checkpoint"]),
@@ -181,73 +199,59 @@ def paired_time_data(data, token_data):
     return rows
 
 
-def plot_paired_savings(rows, metric):
-    """Share the same layout and policy colors for token and time bars."""
-    if metric == "tokens":
-        agent_field, control_field, saved_field = "agenttx_tokens", "control_tokens", "saved_tokens"
-        divisor, unit, axis_label = 1e6, "M", "Total tokens (M)"
-        stem = "FIG-Realworld-Token-Savings"
-        value_format = ".2f"
-    else:
-        assert metric == "time"
-        agent_field, control_field, saved_field = "agenttx_mean_s", "control_mean_s", "saved_mean_s"
-        divisor, unit, axis_label = 1, "s", "Mean workflow time (s)"
-        stem = "FIG-Realworld-Time-Savings"
-        value_format = ".1f"
+def plot_paired_savings(token_rows, time_rows):
+    """Highlight Lancet in red against distinct monochrome control patterns."""
     headings = ("SWE / SWE-agent", "SWE / Codex", "TB / SWE-agent", "TB / Codex")
-    fig, axes = plt.subplots(2, 2, figsize=(8.5*CM, 6.8*CM), dpi=300)
-    short_labels = LABELS
-    for panel, (key, heading) in enumerate(zip(COHORTS, headings)):
-        ax = axes.flat[panel]
-        group = {row["control"]: row for row in rows if row["cohort"] == key}
-        controls = [p for p in CONTROLS if p in group]
-        positions = list(reversed(range(len(controls))))
-        maximum = max(group[p][field] for p in controls
-                      for field in (agent_field, control_field)) / divisor
-        labels = []
-        for y, control in zip(positions, controls):
-            row = group[control]
-            label = short_labels[control]
-            labels.append(f"{label}\n(n={row['n']})")
-            for offset, policy, field in ((.20, "causal", agent_field),
-                                           (-.20, control, control_field)):
-                value = row[field] / divisor
-                ax.barh(y+offset, value, height=.28,
-                        color=BAR_POLICY_COLORS[policy], linewidth=0)
-                ax.text(value+maximum*.025, y+offset, format(value, value_format),
-                        ha="left", va="center", fontsize=6)
-            annotation = f"{row[saved_field]/divisor:{value_format}} {unit}\n({row['saving_pct']:.2f}%)"
-            ax.text(1.28, y, annotation.replace("-", "−"),
-                    transform=ax.get_yaxis_transform(), ha="center", va="center",
-                    fontsize=6.2, linespacing=1.05)
-        ax.set_yticks(positions, labels)
-        ax.set_ylim(-.55, len(controls)-.45)
-        ax.set_xlim(0, maximum*1.5)
-        ax.xaxis.set_major_locator(MaxNLocator(nbins=3, min_n_ticks=3))
-        ax.set_title(f"({chr(97+panel)}) {heading}", fontsize=7.5, pad=4)
-        frame(ax)
-        ax.tick_params(axis="y", length=0, pad=2, labelsize=6.2)
-        ax.tick_params(axis="x", labelsize=6.5)
-        ax.tick_params(axis="x", top=False)
-        ax.spines[["top", "right", "left"]].set_visible(False)
-    legend_labels = LABELS
-    handles = [Patch(facecolor=BAR_POLICY_COLORS[p], label=legend_labels[p])
-               for p in ("causal", *CONTROLS) if any(p == "causal" or r["control"] == p for r in rows)]
-    fig.legend(handles=handles, loc="upper center", bbox_to_anchor=(.52, 1.005),
-               ncol=3, fontsize=6.5, borderpad=.3, columnspacing=1,
-               handlelength=1.2, handletextpad=.4, labelspacing=.3)
-    fig.supxlabel(axis_label, fontsize=7.5, y=-.01)
-    fig.subplots_adjust(left=.17, right=.85, bottom=.10, top=.79,
-                        wspace=1.20, hspace=.60)
-    return save(fig, stem)
-
-
-def plot_token_savings(rows):
-    return plot_paired_savings(rows, "tokens")
-
-
-def plot_time_savings(rows):
-    return plot_paired_savings(rows, "time")
+    plt.rcParams["hatch.linewidth"] = .5
+    fig, axes = plt.subplots(2, 4, figsize=(17.8*CM, 6.9*CM), dpi=300)
+    metrics = (
+        (token_rows, "agenttx_tokens", "control_tokens", 1e6, "Total tokens (M)"),
+        (time_rows, "agenttx_mean_s", "control_mean_s", 1, "Mean workflow time (s)"),
+    )
+    for row_index, (rows, agent_field, control_field, divisor, axis_label) in enumerate(metrics):
+        for column, (key, heading) in enumerate(zip(COHORTS, headings)):
+            ax = axes[row_index, column]
+            group = {row["control"]: row for row in rows if row["cohort"] == key}
+            controls = [p for p in CONTROLS if p in group]
+            positions = list(range(len(controls)))
+            maximum = max(group[p][field] for p in controls
+                          for field in (agent_field, control_field)) / divisor
+            for x, control in zip(positions, controls):
+                row = group[control]
+                for offset, policy, field in ((-.18, "causal", agent_field),
+                                               (.18, control, control_field)):
+                    ax.bar(x+offset, row[field]/divisor, width=.32,
+                           color=COST_COLORS[policy], edgecolor=COST_EDGE_COLORS[policy],
+                           hatch=COST_HATCHES[policy], linewidth=.35, zorder=3)
+                height = max(row[agent_field], row[control_field]) / divisor
+                ax.text(x, height+maximum*.045,
+                        f"{row['saving_pct']:.1f}%".replace("-", "−"),
+                        ha="center", va="bottom", fontsize=6.5)
+            ax.set_xticks(positions, [LABELS[p] for p in controls])
+            plt.setp(ax.get_xticklabels(), rotation=25, ha="right", rotation_mode="anchor")
+            ax.set_xlim(-.68, len(controls)-.32)
+            ax.set_ylim(0, maximum*1.20)
+            ax.yaxis.set_major_locator(MaxNLocator(nbins=3, min_n_ticks=3))
+            letter = chr(97+row_index*len(COHORTS)+column)
+            ax.set_xlabel(f"({letter}) {heading}", fontsize=7.5, labelpad=5)
+            if column == 0:
+                ax.set_ylabel(axis_label, fontsize=7.5, labelpad=5)
+            ax.set_axisbelow(True)
+            ax.grid(axis="y", color="#e5e5e5", linewidth=.35)
+            frame(ax)
+            ax.tick_params(axis="y", labelsize=6.5, right=False)
+            ax.tick_params(axis="x", length=0, pad=2, labelsize=6.5, top=False)
+    policies = (*CONTROLS, "causal")
+    handles = [storage_legend_handle(*STORAGE_VARIANTS[COST_VARIANTS[p]][1:]) for p in policies]
+    fig.legend(handles=handles, labels=[LABELS[p] for p in policies],
+               handler_map={tuple: HandlerTuple(ndivide=1, pad=0)},
+               loc="upper center", bbox_to_anchor=(.53, .995),
+               ncol=len(handles), fontsize=7, borderpad=.3, columnspacing=1.5,
+               handlelength=1.2, handletextpad=.4)
+    fig.subplots_adjust(left=.07, right=.995, bottom=.16, top=.91,
+                        wspace=.25, hspace=.55)
+    compact_top_legend(fig)
+    return save(fig, "FIG-Realworld-Cost-Savings")
 
 
 def success_table(data, supplement, task_outcomes):
@@ -400,9 +404,8 @@ def main():
     if args.include_cumulative:
         paths,curve_data = plot_summary(data,time_data)
     comparison_data = paired_cost_data(data)
-    paths += plot_token_savings(comparison_data)
     time_comparisons = paired_time_data(time_data, data)
-    paths += plot_time_savings(time_comparisons)
+    paths += plot_paired_savings(comparison_data, time_comparisons)
     counts=task_cost_counts(data)
     outcomes=success_table(data, supplement, task_outcomes)
     if args.include_task_scatter:
@@ -413,7 +416,9 @@ def main():
                     task_outcomes=str(args.task_outcomes.relative_to(ROOT)),
                     task_outcomes_sha256=hashlib.sha256(args.task_outcomes.read_bytes()).hexdigest(),
                     analysis_sha256=hashlib.sha256(args.analysis.read_bytes()).hexdigest(),
-                    style_reference="motivation/plot_rq1_fixed_trajectories.py",
+                    style_reference="motivation/plot_rq5_storage.py",
+                    palette={p: COST_COLORS[p] for p in ("causal", *CONTROLS)},
+                    hatches={p: COST_HATCHES[p] for p in ("causal", *CONTROLS)},
                     shared_style_definitions="motivation/plot_system_micro_final.py", figures=paths,
                     tables=[outcomes], per_task_counts_audit=counts,
                     time_analysis=str((args.analysis.parent/'time-analysis.json').relative_to(ROOT)),
@@ -423,17 +428,18 @@ def main():
                     display_policy_order=[p for p in data["policy_order"] if p in STYLES],
                     display_control_order=[p for p in data["control_order"] if p in STYLES],
                     per_task_presentation="not_displayed",
-                    summary_presentation=("2x2_cumulative_token_lines_and_2x2_paired_token_bars"
-                                          if args.include_cumulative else "2x2_paired_token_bars"),
-                    token_savings_presentation="paired_horizontal_bars_with_totals_pair_counts_absolute_and_percentage_savings",
-                    time_savings_presentation="paired_horizontal_bars_with_mean_seconds_pair_counts_absolute_and_percentage_savings",
+                    summary_presentation=("2x2_cumulative_token_lines_and_2x4_paired_cost_bars"
+                                          if args.include_cumulative else "2x4_paired_cost_bars"),
+                    token_savings_presentation="top_row_paired_vertical_bars_with_totals_and_percentage_savings",
+                    time_savings_presentation="bottom_row_paired_vertical_bars_with_mean_seconds_and_percentage_savings",
                     curve_data=curve_data,
                     archived_cumulative_regenerated=args.include_cumulative,
                     curve_point_interval_tasks=25 if args.include_cumulative else None,
                     curve_task_order="task identifier" if args.include_cumulative else None,
                     curve_population=("jointly successful, complete token and time accounting across all four displayed policies"
                                       if args.include_cumulative else None),
-                    displayed_metrics=["agenttx_tokens", "control_tokens", "saved_tokens", "saving_pct"],
+                    displayed_metrics=["agenttx_tokens", "control_tokens", "agenttx_mean_s",
+                                       "control_mean_s", "saving_pct"],
                     total_token_axis_min=0, total_token_axis_unit="million tokens",
                     uncertainty_displayed=False,
                     savings_formula="control_tokens - agenttx_tokens",

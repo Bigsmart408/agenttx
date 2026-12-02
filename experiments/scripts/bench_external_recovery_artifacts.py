@@ -45,7 +45,7 @@ MOTIVATION_SOURCES = {
     "mb3_fault_position": ROOT
     / "experiments/results/motivation/controlled_case/controlled_position_raw.csv",
     "mb4_dependency": ROOT
-    / "experiments/results/motivation/microbenchmark/motivation_recovery_raw.csv",
+    / "experiments/results/motivation/microbenchmark_160_20261202/motivation_recovery_raw.csv",
 }
 
 
@@ -127,7 +127,7 @@ def motivation_400_cases() -> list[BenchmarkCase]:
                 BenchmarkCase(
                     "mb4_dependency",
                     build_multi_turn_plan(
-                        5,
+                        10,
                         16,
                         fault_position=0.25,
                         dependency_value=dependency_value,

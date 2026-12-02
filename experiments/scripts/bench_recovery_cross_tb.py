@@ -12,12 +12,13 @@ sys.path[:0] = [str(ROOT/'src'), str(ROOT)]
 
 def main():
     from experiments.scripts import bench_tb_image_native as native
-    from experiments.scripts.recovery_cross_ablation import install, VARIANTS, handoff, history_prompt
+    from experiments.scripts.recovery_cross_ablation import install, VARIANTS, handoff, history_prompt, context_for_variant
     variant = os.environ['AGENTTX_CROSS_VARIANT']
     harness = sys.argv[sys.argv.index('--harness')+1]
     output = Path(sys.argv[sys.argv.index('--output-dir')+1])
     policy = VARIANTS[variant][0]
     native.CONTEXTS.update({p: 'full' for p in native.POLICIES})
+    native.CONTEXTS[policy] = context_for_variant(variant)
     treatment = install(variant, output, harness=harness)
     native.codex_recovery_prompt = lambda conversation, policy, prompt: history_prompt(conversation, prompt)
     original_command = native.build_command
@@ -26,7 +27,8 @@ def main():
         command = original_command(*args, **kwargs)
         command[command.index(str(Path(native.__file__).resolve()))] = str(Path(__file__).resolve())
         command[command.index('--entrypoint'):command.index('--entrypoint')] = [
-            '-e', 'AGENTTX_CROSS_VARIANT='+variant]
+            '-e', 'AGENTTX_CROSS_VARIANT='+variant,
+            '-e', 'AGENTTX_CROSS_CONTEXTS='+os.environ.get('AGENTTX_CROSS_CONTEXTS', '{}')]
         if os.environ.get('AGENTTX_CROSS_FILE_REPORT') == '1':
             command[command.index('--entrypoint'):command.index('--entrypoint')] = [
                 '-e', 'AGENTTX_CROSS_FILE_REPORT=1']

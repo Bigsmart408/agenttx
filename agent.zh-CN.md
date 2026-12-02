@@ -1,3 +1,9 @@
+## 每轮对话必须使用 stop-that-shit
+
+本项目中，agent 每次与用户交流和执行任务时，都必须读取并应用 `stop-that-shit` skill（`/home/bfq/.codex/skills/stop-that-shit/SKILL.md`）。此要求适用于每轮对话，包括普通问答、进度更新和最终回复，无需用户重复点名或显式调用。
+
+按该 skill 完整完成用户授权的工作，遵守任务范围，避免无需求的复杂化、重复验证和额外工作。
+
 ### 2026-11-06 04:44 Beijing: Codex/SWE recovery monitoring completed
 
 All 1800 cells are terminal: 1758 completed (1671 success, 87 without success), 42 infrastructure errors, zero running/pending. Final full audit has no issues; frozen source and terminal evidence preserved. Coordinator and monitor exited successfully. Do not resume or retry terminal attempts. Incomplete failed-attempt usage remains unknown; formal_eligible=false. See docs/CODEX_SWE_FULL_RECOVERY_FINAL_20261106.md and campaign monitor/session-final-summary.json. Earlier instructions to keep monitoring this queue are satisfied; no further polling is needed.

@@ -1,0 +1,115 @@
+\raggedbottom
+\section{Filesystem Operation Cases}
+\label{app:operation-semantics}
+\setcounter{table}{0}
+\renewcommand{\thetable}{\thesection.\arabic{table}}
+\renewcommand{\theHtable}{\thesection.\arabic{table}}
+
+This appendix explains how dependency tracing and state restoration handle
+file aliases, renames, directory changes, and metadata. The operation cases
+connect the tracer design to the assumptions of complete dependency
+recording and accurate saved file versions in Theorem~1, illustrating
+the dependencies captured and the state recovered for each operation.
+
+Table~\ref{tab:operation-cases} summarizes cases with an independent write
+between each mutation and its consumer. Each recovery request specifies
+a file and checkpoint.
+$W$ and $R$ denote writes and reads; $a\equiv b$ denotes two hard links
+to one file, and $b\to a$ a symbolic link. Subscript $0$ denotes checkpoint
+state. Recovery removes dependent command/result pairs and derived outputs
+while retaining the independent write and its context.
+
+\begin{table}[H]
+\centering
+\caption{\textbf{Operation-level recovery cases.}
+Counts denote successful recoveries / evaluated cases.}
+\label{tab:operation-cases}
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{@{}p{.58\linewidth}p{.40\linewidth}@{}}
+\toprule
+\textbf{Case / sequence} & \textbf{Dependency basis (WR)} \\
+\midrule
+\raggedright\textbf{Hard links (4/4)}\newline
+$a\equiv b$; $W(a)$, $R(b)$
+& \raggedright File identity \tabularnewline
+\addlinespace[4pt]
+\raggedright\textbf{Symlinks (5/5)}\newline
+$b\to a$; $W(a)$, $R(b)$
+& \raggedright Resolved target \tabularnewline
+\addlinespace[4pt]
+\raggedright\textbf{File rename (2/2)}\newline
+\texttt{rename(a,b)}; $R(b)$
+& \raggedright Source / destination paths \tabularnewline
+\addlinespace[4pt]
+\raggedright\textbf{Create tree (1/1)}\newline
+Create \texttt{d/f}; $R(\texttt{d/f})$
+& \raggedright Created path \tabularnewline
+\addlinespace[4pt]
+\raggedright\textbf{Delete tree (1/1)}\newline
+Delete \texttt{d}; lookup \texttt{d/f} fails.
+& \raggedright Ancestry / failed lookup \tabularnewline
+\addlinespace[4pt]
+\raggedright\textbf{Rename tree (1/1)}\newline
+\texttt{rename(d,e)}; $R(\texttt{e/f})$
+& \raggedright Renamed paths / ancestry \tabularnewline
+\addlinespace[4pt]
+\raggedright\textbf{Metadata (5/5)}\newline
+Change attribute; \texttt{stat} reads it.
+& \raggedright Attribute change \tabularnewline
+\bottomrule
+\end{tabular}
+\end{table}
+
+\ifdefined\supplementaryversion\newpage\fi
+\paragraph{Recovery semantics.}
+For hard links, both names expose the checkpoint contents and share an
+inode; a subsequent write through either name changes the same object.
+Symlink reads and writes reach the restored target. File rename restores
+$a_0$ and either restores $b_0$ or removes $b$ if previously absent.
+Tree creation is undone by removing the new directory and descendants;
+tree deletion restores them. Tree rename restores the original tree and
+removes the new destination. Metadata recovery restores the prior file
+mode, uid/gid, and mtime, and directory mode and uid/gid.
+
+Hard-link cases cover existing, newly created, renamed, and removed
+aliases; symlink cases cover file and directory links, including a chain.
+Compatible alias versions are restored together; recovery requires a
+complete alias set. Directory restoration includes descendants, with all
+retained mutations preceding the first withdrawn mutation, as required
+by Theorem~1.
+
+\begin{table}[H]
+\centering
+\caption{\textbf{Metadata recovery scope.}
+$\checkmark$: tracked and restored; $\times$: outside the recovery guarantee.}
+\label{tab:metadata-scope}
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lcc@{}}
+\toprule
+\textbf{Attribute} & \textbf{Regular file} & \textbf{Directory} \\
+\midrule
+Permission bits & $\checkmark$ & $\checkmark$ \\
+Owner / group (uid/gid) & $\checkmark$ & $\checkmark$ \\
+Modification time (mtime) & $\checkmark$ & $\times$ \\
+Access / change time & $\times$ & $\times$ \\
+Standalone xattr changes & $\times$ & $\times$ \\
+Original inode number & $\times$ & $\times$ \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+For example, changing a file mode from 755 to 600 and then reading it
+with \texttt{stat} creates a dependency; recovery restores 755 even
+though the bytes never changed. Stored versions preserve readable
+extended attributes when captured, but xattr-only changes are not tracked.
+
+\paragraph{Validation.}
+All 19 cases restore the expected state and preserve independent work,
+using dependencies derived from observed execution with \texttt{strace}
+and OverlayFS. Ten further cases validate saved attributes, hard-link
+identity, and rejection of incomplete alias groups. Theorem~1 assumes
+complete dependency recording and accurate saved file versions.

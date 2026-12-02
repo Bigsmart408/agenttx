@@ -3,13 +3,16 @@ TECTONIC ?= tectonic
 
 .PHONY: all clean
 
-all: main.pdf
+PDFS := main.pdf submission.pdf supplementary.pdf
+SOURCES := $(wildcard *.tex) references.bib usenix-2020-09.sty $(wildcard sections/*.tex) $(wildcard appendices/*.tex) $(wildcard tables/*.tex) $(wildcard img/*.pdf) $(wildcard img/*.png) $(wildcard figures/design-workflow/*.pdf)
 
-main.pdf: main.tex references.bib usenix-2020-09.sty $(wildcard sections/*.tex) $(wildcard appendices/*.tex) $(wildcard tables/*.tex) $(wildcard img/*.pdf) $(wildcard img/*.png) $(wildcard figures/design-workflow/*.pdf)
+all: $(PDFS)
+
+$(PDFS): %.pdf: %.tex $(SOURCES)
 	@if command -v "$(LATEXMK)" >/dev/null 2>&1; then \
-		"$(LATEXMK)" -pdf -interaction=nonstopmode -halt-on-error main.tex; \
+		"$(LATEXMK)" -pdf -interaction=nonstopmode -halt-on-error "$<"; \
 	elif command -v "$(TECTONIC)" >/dev/null 2>&1; then \
-		"$(TECTONIC)" main.tex; \
+		"$(TECTONIC)" "$<"; \
 	else \
 		echo "error: install latexmk/pdflatex or tectonic before building" >&2; \
 		exit 127; \
@@ -17,7 +20,9 @@ main.pdf: main.tex references.bib usenix-2020-09.sty $(wildcard sections/*.tex) 
 
 clean:
 	@if command -v "$(LATEXMK)" >/dev/null 2>&1; then \
-		"$(LATEXMK)" -C main.tex; \
+		"$(LATEXMK)" -C main.tex submission.tex supplementary.tex; \
 	else \
-		rm -f main.pdf main.aux main.bbl main.blg main.fdb_latexmk main.fls main.log main.out main.toc; \
+		for name in main submission supplementary; do \
+			rm -f "$$name.pdf" "$$name.aux" "$$name.bbl" "$$name.blg" "$$name.fdb_latexmk" "$$name.fls" "$$name.log" "$$name.out" "$$name.toc"; \
+		done; \
 	fi

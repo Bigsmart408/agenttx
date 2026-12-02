@@ -6,6 +6,8 @@
 \usepackage{booktabs}
 \usepackage{graphicx}
 \usepackage{xcolor}
+\definecolor{red}{HTML}{B40000}
+\hypersetup{citecolor=red}
 \usepackage{listings}
 \usepackage{enumitem}
 \usepackage{balance}
@@ -47,12 +49,13 @@
 \graphicspath{{img/}}
 \setlist{leftmargin=*,nosep}
 % Keep the two-column layout dense, matching the compact OSDI style.
-\setlength{\parskip}{0pt}
-\setlength{\textfloatsep}{1pt plus .5pt minus .5pt}
-\setlength{\floatsep}{1pt plus .5pt minus .5pt}
-\setlength{\dbltextfloatsep}{2pt plus .5pt minus .5pt}
-\setlength{\dblfloatsep}{1pt plus .5pt minus .5pt}
-\setlength{\intextsep}{2pt plus .5pt minus .5pt}
+\setlength{\parskip}{0pt plus .2pt}
+% Leave visible separation between float captions, body text, and adjacent floats.
+\setlength{\textfloatsep}{5pt plus 1pt minus 2.5pt}
+\setlength{\floatsep}{4pt plus 1pt minus 1.5pt}
+\setlength{\dbltextfloatsep}{5pt plus 1pt minus 2.5pt}
+\setlength{\dblfloatsep}{4pt plus 1pt minus 1.5pt}
+\setlength{\intextsep}{5pt plus 1pt minus 2.5pt}
 \setlength{\abovecaptionskip}{1pt}
 \setlength{\belowcaptionskip}{0pt}
 \setlength{\abovedisplayskip}{2pt plus .5pt minus .5pt}
@@ -60,27 +63,45 @@
 \setlength{\abovedisplayshortskip}{.5pt plus .5pt minus .5pt}
 \setlength{\belowdisplayshortskip}{.5pt plus .5pt minus .5pt}
 \makeatletter
-\renewcommand\section{\@startsection {section}{1}{\z@}{-2.8ex plus-.8ex minus-.2ex}{.6ex plus.1ex}{\reset@font\large\bfseries}}
-\renewcommand\subsection{\@startsection{subsection}{2}{\z@}{-2.1ex plus-.6ex minus-.2ex}{.3ex plus.1ex}{\reset@font\normalsize\bfseries}}
-\renewcommand\subsubsection{\@startsection{subsubsection}{3}{\z@}{-1.6ex plus-.4ex minus-.1ex}{.15ex plus.1ex}{\reset@font\normalsize\bfseries}}
-\renewcommand\paragraph{\@startsection{paragraph}{4}{\z@}{-1.1ex plus-.3ex minus-.1ex}{0pt plus.1ex}{\reset@font\normalsize\bfseries}}
+% Distribute column-fill space across body text instead of stretching headings.
+\AddToHook{selectfont}{%
+  \ifdim\f@size pt>9pt\relax
+    \ifdim\f@size pt<11pt\relax
+      \baselineskip=\dimexpr\baselineskip\relax plus .08pt\relax
+      \normalbaselineskip=\baselineskip
+    \fi
+  \fi}
+\renewcommand\section{\@startsection {section}{1}{\z@}{-2.2ex}{.5ex}{\reset@font\large\bfseries}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}{-1.6ex}{.3ex}{\reset@font\normalsize\bfseries}}
+\renewcommand\subsubsection{\@startsection{subsubsection}{3}{\z@}{-1.3ex}{.15ex}{\reset@font\normalsize\bfseries}}
+\renewcommand\paragraph{\@startsection{paragraph}{4}{\z@}{-.8ex}{-.5em}{\reset@font\normalsize\bfseries}}
 \makeatother
 \newcommand{\system}{\textsc{Lancet}\xspace}
 \newcommand{\trycmd}{\texttt{try}\xspace}
+\newcommand{\operationcasesref}{\ifdefined\submissionversion Supplement~A\else Appendix~\ref{app:operation-semantics}\fi}
 \AtBeginEnvironment{thebibliography}{%
   \normalsize
   \setlength{\itemsep}{-0.2pt}
   \setlength{\parsep}{0pt}
   \setlength{\parskip}{0pt}}
 
+\hyphenation{rollback rollbacks}
 \begin{document}
-% Prevent bottom alignment from stretching paragraph and float spacing.
-\raggedbottom
+% Align column bottoms while keeping fixed, compact heading gaps.
+\flushbottom
 \date{}
-\title{\Large \bf \system: Selective Causal Recovery for Stateful Coding Agents}
-\author{Anonymous submission}
+\title{Selective and Accurate Causal Recovery for LLM Agent with \textsc{Lancet}}
+\ifdefined\supplementaryversion
+\title{Selective and Accurate Causal Recovery for LLM Agent with \textsc{Lancet} \\Supplementary Material}
+\fi
+\author{Paper ID: 611}
 \maketitle
 
+\ifdefined\supplementaryversion
+\appendix
+\input{sections/operation-semantics}
+\input{sections/recovery-proof}
+\else
 \input{sections/abstract}
 
 
@@ -104,5 +125,13 @@
 \bibliographystyle{unsrt}
 \normalsize
 \bibliography{references}
+
+\ifdefined\submissionversion
+\else
+\appendix
+\input{sections/operation-semantics}
+\input{sections/recovery-proof}
+\fi
+\fi
 
 \end{document}

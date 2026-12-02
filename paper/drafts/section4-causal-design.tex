@@ -60,7 +60,7 @@ These constraints prevent recovery from separating effects whose recorded
 state relationships require coordinated removal.
 
 Object association determines which accesses belong to these relationships.
-Different names may identify the same object, while replacement can make one
+Different names can identify the same object, while replacement can make one
 name refer to different objects over time.
 The AET therefore relates observed accesses to supported object identities
 and historical states, rather than relying solely on path equality.
@@ -77,7 +77,7 @@ causal chain of invalidation need not follow one chronological sequence.
 
 Failure observation and recovery-set selection answer different questions.
 An observed failure motivates candidate changes to withdraw; the graph
-determines which descendants must accompany each candidate.
+determines which descendants accompany each candidate.
 Candidate localization and isolated verification are described separately
 in Section~\ref{sec:design}.
 
@@ -132,7 +132,7 @@ plan, rejecting unsupported overlaps rather than guessing a merge.
 
 Historical restoration changes affected objects while independent state
 remains in place.
-The result may combine versions that never coexisted at any chronological
+The result can combine versions that never coexisted at any chronological
 checkpoint.
 After successful reconstruction, selected steps become inactive in the
 execution history.

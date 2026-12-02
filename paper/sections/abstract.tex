@@ -1,19 +1,32 @@
 \begin{abstract}
-Coding agents reuse files and tool results over long sequences of edits,
-commands, and tests. An error can therefore affect both filesystem state and
-agent context, making rollback necessary for continued execution.
-Unfortunately, checkpoint and branch rollback also discard independent work
-when affected and unaffected calls interleave.
-We present \system, a causal recovery runtime built on Linux OverlayFS.
-It follows file dependencies and tool-result reuse to select and validate
-a rollback set. This set guides filesystem reconstruction and
-the removal of corresponding call/result pairs from agent context,
-preserving independent work within and across turns. Recovery can therefore
-reconstruct file states absent from any temporal checkpoint.
-Across 400 controlled workloads with three repetitions per policy, \system
-removes all affected calls and retains all independent work. Furthermore,
-on matched successful tasks with SWE-agent and Codex, it reduces token use
-relative to DeltaBox by 17.55--23.45\% on SWE-Bench Lite
-and 25.39--44.69\% on Terminal-Bench. The real-task breakdown shows
-lower agent-execution time in all twelve comparisons.
+LLM agents usually use checkpoints to recover earlier states when failures occur (e.g., due to LLM hallucination), which enables task recovery, improving success rate of long-running tasks.
+However, existing work ties recovery to checkpoint boundaries, leaving agents little control over which commands to undo.
+By the time an agent detects a faulty command, it may already have completed work independent of that command.
+Recovery from a checkpoint taken before the error discards that work, forcing the agent to spend additional time and tokens repeating it.
+
+
+% . An error can therefore affect both filesystem state and
+% agent context, making recovery necessary for continued execution.
+% Unfortunately, checkpoint and branch recovery also discard independent work
+% when affected and unaffected commands interleave.
+
+% a runtime
+% for selective causal recovery across the filesystem and agent context.
+We thereby propose \system, a new agent recovery system that enables fast and reliable task recovery. Our key idea is \emph{causal recovery}, which only recovers the states that affect file system and agent context, thereby significantly accelerating task recovery. We further introduce techniques for tracing state and selecting affected commands to make recovery efficient and reliable. We implement \system on Linux OverlayFS over Ext4 and XFS, and integrate it with SWE-agent and Codex. Experimental results driven by benchmarks and real-world workloads consistently show that \system limits recovery to the affected commands, accelerating task recovery and reducing token cost. 
+
+
+
+% On controlled workloads, \system removes all
+% affected commands and retains all independent work. On matched successful
+% real-world tasks, it reduces token consumption and workflow time;
+% filesystem experiments show low checkpoint overhead on both
+% backing filesystems.
+
+% The key idea is to reconstruct a consistent file and agent-context state
+% absent from any single checkpoint while preserving independent work. We
+% retain earlier file versions and trace dependencies across files and command
+% outputs. On recovery, these dependencies identify affected commands; \system
+% restores affected files and removes their command/result pairs from agent context.
+
+
 \end{abstract}

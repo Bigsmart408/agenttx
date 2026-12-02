@@ -173,6 +173,33 @@ def test_native_swe_projector_sees_registered_context_treatment():
         assert any(m.get('content')=='observation-2' for m in visible)
 
 
+def test_registered_compact_only_changes_synchronized_model_view(monkeypatch):
+    from agenttx.agents.swe_agent import SWEAgentHistoryProjector, STEP_IDS_KEY, PRECRASH_SEEDED_KEY
+    from experiments.scripts.recovery_cross_ablation import context_for_variant
+    monkeypatch.setenv('AGENTTX_CROSS_CONTEXTS', json.dumps({'agenttx': 'compact', 'filesystem_only': 'full'}))
+    log = ConversationLog()
+    log.seed('system', 'task')
+    for step in range(10):
+        recorded(log, step)
+    before = copy.deepcopy(log.to_dict())
+    log.rewind([1, 3], notice=NOTICE, expand_dependencies=False)
+    history = [dict(role=role, content=f'{role}-{step}',
+                    **{STEP_IDS_KEY: [step], PRECRASH_SEEDED_KEY: True})
+               for step in range(10) for role in ('assistant', 'user')]
+    for variant in ('agenttx', 'filesystem_only'):
+        conversation = treatment_conversation(before, log.to_dict(), variant == 'agenttx')
+        durable = copy.deepcopy(conversation.to_dict())
+        adapter = SimpleNamespace(harness=SimpleNamespace(tx=SimpleNamespace(conversation=conversation)),
+                                  recovery_context_variant=context_for_variant(variant),
+                                  agent=SimpleNamespace(name='test'))
+        visible = SWEAgentHistoryProjector(adapter)(history)
+        ids = {s for item in visible for s in item.get(STEP_IDS_KEY, [])}
+        assert ids == (set(range(4, 10)) if variant == 'agenttx' else set(range(10)))
+        assert conversation.to_dict() == durable
+    monkeypatch.delenv('AGENTTX_CROSS_CONTEXTS')
+    assert context_for_variant('agenttx') == 'full'
+
+
 def test_micro_launch_preserves_original_native_namespace_contract(tmp_path):
     from experiments.scripts.run_recovery_cross_ablation import micro_command
     (tmp_path/'registration.json').write_text(json.dumps(dict(micro_reference=dict(

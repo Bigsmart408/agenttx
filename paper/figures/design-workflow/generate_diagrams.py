@@ -31,13 +31,13 @@ LINE_STYLES = dict(
     divider=dict(color='gray', lw=.40, dash=False),
 )
 EXAMPLE = dict(
-    name='shared-eight-call-trajectory',
+    name='shared-eight-command-trajectory',
     steps={
         'E1': 'inspect the baseline',
         'E2': 'inspect the baseline',
         'E3': 'write f1 and return report.json',
         'E4': 'read f1 and overwrite f with f2',
-        'E5': 'independently write g1 between affected calls',
+        'E5': 'independently write g1 between affected commands',
         'E6': 'read f2 and delete h',
         'E7': 'reuse report.json and create p1 at that path',
         'E8': 'read p1',
@@ -56,7 +56,7 @@ EXAMPLE = dict(
 SELECTED_LABEL = 'S = {E3, E4, E6–E8}'
 d.C.update(black='000000', gray='707070', light='B0B0B0', white='FFFFFF',
            blue='0066CC', pale='F3F7FC', purple='000000', purpale='F5F5F5',
-           green='008000', greenpale='E6FFE6', red='8C0000', redpale='FFEBEB')
+           green='008000', greenpale='E6FFE6', red='B40000', redpale='FFEBEB')
 REFERENCE = dict(
     paper="Don't Let AI Agents YOLO Your Files: Information and Control in Agent-Native Filesystems",
     venue="SOSP 2026", version="arXiv:2604.13536v5", figures=[1, 2, 7],
@@ -163,9 +163,25 @@ def legend(s, y, *, restored=False):
 def line_legend(s, y):
     for x, kind, label in [(1.00, 'flow', 'Flow'),
                             (3.75, 'file', 'File'),
-                            (6.35, 'result', 'Result')]:
+                            (6.35, 'result', 'Context')]:
         line(s, (x, y+.15), (x+.53, y+.15), kind=kind)
         text(s, x+.69, y, 1.22, label, SMALL, align='left')
+
+
+def overview_canvas(name, height):
+    s = canvas(name, height)
+    tex_font = Path('/usr/share/texlive/texmf-dist/fonts/type1/urw/times/utmr8a.pfb')
+    cached_fonts = Path.home() / '.cache/tectonic/bundles/data'
+    body_font = next(cached_fonts.glob('*/utmr8a.pfb'), tex_font)
+    if not body_font.is_file() or not d.register_font(body_font):
+        raise RuntimeError('This figure requires the paper’s Nimbus Roman font (utmr8a.pfb).')
+    s.font = s.svg_font = 'Nimbus Roman No9 L'
+    s.bold_font = 'DejaVu Sans'
+    s.fontpaths = {
+        False: str(body_font),
+        True: '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',
+    }
+    return s
 
 
 class DetailStyle:
@@ -181,16 +197,17 @@ class DetailStyle:
         self.labels=[]
         self.arrows=[]
 
-    def label(self,x,cy,w,value,*,note=False,color='black',bold=False,align='center'):
+    def label(self,x,cy,w,value,*,note=False,color='black',bold=False,align='center',size=None):
         from PIL import ImageFont
-        size=self.NOTE_PT if note else self.NODE_PT
-        font=ImageFont.truetype(d.fontpaths[bold],round(size*4))
+        if size is None:
+            size=self.NOTE_PT if note else self.NODE_PT
+        font=ImageFont.truetype(self.s.fontpaths[bold],round(size*4))
         bounds=font.getbbox(value if value.isdigit() else 'Ag',anchor='ls')
         baseline=cy-(bounds[1]+bounds[3])/8/72
         text(self.s,x,baseline-size*.94/72,w,value,size,color,
              h=size*1.23/72,bold=bold,align=align)
         self.labels.append(dict(text=value,size_pt=size,bold=bold,
-            family='Cambria Math' if value=='∅' else d.FONT))
+            family='Cambria Math' if value=='∅' else self.s.font_family(bold)))
 
     def frame(self,x,y,w,h,title,number,*,color='gray',dash=False):
         self.s.rect(x,y,w,h,color,'white',dash=dash,lw=.65)
@@ -247,7 +264,7 @@ class DetailStyle:
 
     def report(self):
         return dict(
-            typography=dict(family=d.FONT,node_pt=self.NODE_PT,
+            typography=dict(family=self.s.font,node_pt=self.NODE_PT,
                 annotation_pt=self.NOTE_PT,heading_pt=self.NODE_PT,
                 bold_headings_only=True,math_symbol_font='Cambria Math',labels=self.labels),
             connectors=dict(shaft_pt=self.FLOW_PT,head_length_pt=self.HEAD_LENGTH_PT,
@@ -259,7 +276,7 @@ class DetailStyle:
                 result=dict(color='red',lw=self.FLOW_PT,dash=False)),
             line_semantics=dict(
                 solid_black_arrow='workflow',dashed_black_arrow='file dependency',
-                solid_red_arrow='tool-result reuse',
+                solid_red_arrow='reuse of observed values',
                 dashed_red_node='selected effect or context to withdraw',
                 dashed_frame='isolated residue audit',
                 solid_frame='normal stage or live application',
@@ -297,7 +314,7 @@ def finish(s, ppt_name, pdf_name, notes, report):
     (OUT/f'{s.name}.pdf').replace(OUT/pdf_name)
     report.update(native_shapes=s.count, text_fit_issues=list(d.issues),
                   bounds_issues=bounds, canvas_inches=[d.W, d.H],
-                  font=d.FONT, preview_font=d.SVG_FONT, reference=REFERENCE,
+                  font=s.font, preview_font=s.svg_font, reference=REFERENCE,
                   palette=dict(d.C), line_styles=report.get('line_styles',LINE_STYLES),
                   running_example=EXAMPLE, paper_width_inches=3.35,
                   body_font_at_paper_width_pt=report.get('primary_font_at_actual_paper_width_pt',
@@ -311,7 +328,7 @@ def finish(s, ppt_name, pdf_name, notes, report):
 
 
 def overview():
-    s = canvas('overview-visual', 4.48)
+    s = canvas('overview-visual', 6.15)
     # Shared grid: every major box/slab is .70 high; all three rows have
     # identical centers, top edges and text baselines across both columns.
     node_h=.70
@@ -464,7 +481,7 @@ def overview():
     label(right_x,.96,4.20,'Lancet additions',NODE_PT,'blue',bold=True,align='left')
     label(.32,.96,2.95,'OverlayFS',NODE_PT,bold=True,align='left')
     s.rect(left_x,.10,left_w,.50,'black','white',r=.045,lw=.75)
-    label(left_x+.10,.35,left_w-.20,'Tool calls')
+    label(left_x+.10,.35,left_w-.20,'Commands')
     s.rect(left_x,rows[0],left_w,node_h,'black','white',lw=.75)
     label(left_x+.10,rows[0]+node_h/2,left_w-.20,'Merged view')
     layer(left_x,rows[1],left_w,'Upper U (RW)',writable=True)
@@ -481,7 +498,7 @@ def overview():
     # Two dependency channels remain distinct and object versions are explicit.
     record_cy=rows[0]+node_h/2
     for x,w,first,second in [(5.54,.76,'File','edges'),
-                              (6.43,.76,'Result','edges'),
+                              (6.38,.84,'Context','edges'),
                               (7.32,.91,'Object','versions')]:
         label(x,record_cy-.14,w,first,NOTE_PT,'gray')
         label(x,record_cy+.14,w,second,NOTE_PT,'gray')
@@ -506,45 +523,45 @@ def overview():
     label(apply_x+.08,rows[2]+node_h/2,apply_w-.16,'Agent context',
           base=baseline(rows[2]+node_h/2,NODE_PT))
 
-    notes = """The solid gray boundary contains the existing OverlayFS merged
-view, writable upper U and read-only lower L. The dashed blue boundary
-contains Lancet additions around that filesystem, not new OverlayFS kernel
-primitives. Step 1 records file-access/mutation dependencies, tool-result
-reuse dependencies and historical object versions. The file and result
-histories share step identifiers. Step 2 selects dependency-closed rollback
-sets from a user-reported file and its post-checkpoint mutations. An isolated
-residue audit checks file state and active call/result records. Step 3
-restores only selected filesystem objects and synchronizes retained
-call/result pairs with the same S. Independent updates and observations
-remain. Only U is restored; L is read-only. The blue branch names object
-restoration and context synchronization explicitly. Version storage remains
-outside the mounted OverlayFS layers; it is not an additional mounted layer.
-The following two figures expand the same three numbered steps. Shared row
-boundaries and typography keep both parts aligned. All artwork is editable
-native PowerPoint geometry, exported as vectors to PDF and SVG. Typography
-uses Times New Roman at 21 pt for nodes and group headings, and 18 pt for
-annotations and step numbers. Only group headings are bold. Every arrow
-has a 1.60 pt shaft and a fixed 9.0 by 7.2 pt triangular head, drawn with
-the same native geometry in PPT and SVG rather than marker-scaled heads.
-Connections meet node outlines without gaps, and layer ports follow the
-slanted edges. Upper/lower composition and the two recovery outputs use
-separate routes and ports. Group borders open only where connections pass.
+    s.rect(.15, 4.79, 8.35, 1.24, 'gray', 'D9D9D9', lw=.75)
+    s.curved_path([(call_center, 4.32), (call_center, 4.55),
+                   (4.325, 4.55), (4.325, 4.79)], 'gray', lw=.90)
+    label(.39, 5.02, 7.87, 'Backing filesystem')
+    backing_filesystems = (
+        (.39, 'Ext4', 'Regular-file copy'),
+        (4.61, 'XFS', 'Native reflink'),
+    )
+    for x, filesystem, mechanism in backing_filesystems:
+        s.rect(x, 5.23, 3.65, .66, 'black', 'white', lw=.75)
+        label(x + .08, 5.42, 3.49, filesystem)
+        label(x + .08, 5.68, 3.49, mechanism, NOTE_PT)
+
+    notes = """Commands execute in the OverlayFS merged view. LANCET
+records file and context edges as commands run and saves object versions.
+The graph feeds Select S. A file report starts from the commands that
+modified the file after the checkpoint. A step ID starts from the
+specified command. Forward traversal gives S, which drives selective
+restoration of the upper layer and synchronization of the agent context.
+LANCET supports Ext4 and XFS as backing filesystems. It saves and
+restores regular-file versions using copies on Ext4 and reflinks on XFS.
 """
     report = finish(s, 'Lancet overview.pptx', 'Lancet-Overview.pdf', notes, dict(
-        title='Lancet additions to an OverlayFS execution view',
+        title='LANCET on OverlayFS',
         diagram_scope='existing OverlayFS versus added dependency, version and recovery capabilities',
         shown_call_example=False,
         execution_filesystem=dict(type='OverlayFS',tool_process_view='merged',
                                   upper='writable U',lower='read-only L'),
+        backing_filesystems={filesystem: mechanism for _, filesystem, mechanism in backing_filesystems},
         layer_relationship='U and L jointly provide the merged view',
         filesystem_application='restore selected upper entries; preserve lower baseline',
         recovery_steps=['1 Record','2 Select S','3 Apply S'],
+        recovery_inputs=['file with reference checkpoint','step ID'],
         step_details={'1':'dependency-closure-visual',
                       '2':['dependency-closure-visual','design-visual'],
                       '3':'design-visual'},
         synchronized_outputs=['upper state','agent context'],
         verification_details='Select S includes isolated plan validation; expanded in detailed figures',
-        added_capabilities=['file dependency capture','tool-result dependency capture',
+        added_capabilities=['file dependency capture','context dependency capture',
             'historical object versions','dependency-closed plan selection and validation',
             'selective object restoration','synchronized agent context'],
         extension_boundary='dashed blue Lancet additions frame',
@@ -571,119 +588,135 @@ separate routes and ports. Group borders open only where connections pass.
     return report
 
 def design():
-    s=canvas('design-visual',8.30)
-    v=DetailStyle(s)
-    # Keep the original OverlayFS states, checkpoint matrix and recovery stages.
-    v.label(.10,.28,8.40,'OverlayFS',bold=True,align='left')
-    s.line(.10,.53,8.50,.53,'gray',lw=.40,arrow=False)
-    lower=EXAMPLE['lower']
-    states=[dict(x=.10,title='Current',upper=EXAMPLE['upper_before'],
-                 merged=EXAMPLE['merged_before'],selected={0,2,3},visible=[]),
-            dict(x=4.65,title='Recovered',upper=EXAMPLE['upper_after'],
-                 merged=EXAMPLE['merged_after'],selected=set(),visible=[])]
-    for state in states:
-        x=state['x']
-        s.rect(x,.70,3.85,1.53,'gray','white',lw=.65)
-        v.label(x+.14,.97,3.57,state['title'],bold=True,align='left')
-        for kind,label,y in [('merged','Merged',1.22),('upper','Upper U',1.75)]:
-            v.label(x+.07,y+.175,.94,label,note=True,align='left')
-            for j,value in enumerate(state[kind]):
-                cell_state='empty' if value=='∅' else 'normal'
-                if j==1 and value!='∅':cell_state='retained'
-                if j in state['selected']:cell_state='selected'
-                if state['title']=='Recovered' and kind=='merged' and j in {0,2,3}:
-                    cell_state='restored'
-                v.node(x+1.06+j*.68,y,.57,.35,value,state=cell_state)
-        for j,value in enumerate(state['upper']):
-            if value!='∅':
-                cx=x+1.06+j*.68+.285
-                s.line(cx,1.75,cx,1.57,'gray',lw=.60,arrow=False)
-        s.line(x+1.925,2.23,x+1.925,2.34,'gray',lw=.60,arrow=False)
-    v.arrow([(3.95,1.58),(4.65,1.58)])
-    s.rect(.10,2.34,8.40,.45,'gray','white',lw=.65)
-    v.label(.24,2.565,1.30,'Lower L',align='left')
-    for j,value in enumerate(lower):
-        v.node(2.96+j*.70,2.415,.58,.30,value,
-               state='empty' if value=='∅' else 'normal')
+    s = overview_canvas('design-visual', 7.23)
+    v = DetailStyle(s)
+    v.NODE_PT = 20
+    panel_fill = 'D9D9D9'
 
-    v.frame(.10,3.05,2.95,2.35,'Select S',2)
-    v.node(.27,4.01,2.60,.38,SELECTED_LABEL,state='selected')
-    v.node(1.20,4.56,.75,.36,'E5',state='retained')
-    v.frame(3.65,3.05,4.85,2.35,'Choose checkpoints',None)
-    v.arrow([(3.05,4.20),(3.65,4.20)])
-    v.label(3.87,3.85,1.24,'Checkpoint',note=True,align='left')
-    columns=[('f',5.13),('g',5.91),('h',6.69),('p',7.47)]
-    for obj,x in columns:
-        v.label(x,3.85,.58,obj)
-    checkpoints=[dict(id='V0',before='E3',view=['f0','g0','h0','∅']),
-               dict(id='V1',before='E6',view=['f2','g1','h0','∅']),
-               dict(id='V2',before='E7',view=['f2','g1','∅','∅'])]
-    selected_versions={'f':'V0','h':'V1','p':'V2'}
-    for row,checkpoint in enumerate(checkpoints):
-        y=4.04+row*.43
-        v.label(4.23,y+.15,.70,checkpoint['id'],note=True,align='left')
-        for (obj,x),value in zip(columns,checkpoint['view']):
-            selected=selected_versions.get(obj)==checkpoint['id']
-            v.node(x,y,.58,.30,value,state='restored' if selected else
-                   'empty' if value=='∅' else 'normal')
-    v.arrow([(6.07,5.40),(6.07,5.73),(1.575,5.73),(1.575,6.11)])
-    v.frame(.10,6.11,2.95,1.60,'Validate',None,color='blue',dash=True)
-    v.label(.32,7.05,2.51,'Residue audit')
-    v.frame(3.65,6.11,4.85,1.60,'Apply S',3,color='blue')
-    v.arrow([(3.05,7.03),(3.65,7.03)])
-    v.label(3.08,6.77,.53,'pass',note=True)
-    v.label(3.87,6.935,.43,'FS',align='left')
-    for x,value in [(4.50,'f0'),(5.15,'h0'),(5.80,'∅')]:
-        v.node(x,6.77,.57,.33,value,state='restored')
-    v.node(7.42,6.77,.65,.33,'g1',state='retained')
-    v.label(3.87,7.425,1.04,'Context',align='left')
-    v.node(5.10,7.26,1.20,.33,'drop S',state='selected')
-    v.node(6.58,7.26,1.55,.33,'E5/r5',state='retained')
-    for x,state,label in [(1.03,'selected','Selected'),(3.77,'retained','Retained'),
-                           (6.39,'restored','Restored')]:
-        v.node(x,7.965,.21,.21,'',state=state)
-        v.label(x+.34,8.095,1.60,label,note=True,align='left')
-    notes = '''E1/E2 inspect the baseline. E3 writes f1 and returns report.json;
-E4 reads f1 and overwrites f with f2. E5 independently writes g1, between
-E4 and E6. E6 reads f2 and deletes h. E7 reuses the returned filename to
-create p1; E8 reads p1. The user reports f, with C0 before E3. Its writes
-E3 and E4 seed closure S={E3,E4,E6,E7,E8}, while
-E1,E2,E5 remain active. The current upper is f2,g1,WH(h),p1 above lower
-f0,g0,h0,absent(p). Recovery retains current g1 and restores f,h,p.
-Checkpoint rows include all four paths: V0 before E3 has f0,g0,h0,absent(p);
-V1 before E6 has f2,g1,h0,absent(p); V2 before E7 has f2,g1,absent(h),absent(p).
-No row contains f0 together with g1. Blue cells select f/V0,h/V1,p/V2;
-g is retained from the current upper, not copied from a selected row.
-The selected historical upper entries are absent in this example. Removing
-f2,WH(h),p1 reveals lower f0,h0 and restores p's absence. A passing isolated
-residue audit precedes live restoration. The same frozen S withdraws the selected call/result
-pairs and preserves E5/r5 from the mixed turn (E5,E6,E7,E8).
-Black solid arrows show flow; saved rows are merged states, not mounted layers.
-Step numbers match the overview: 2 Select S includes version planning and
-validation; 3 Apply S updates the filesystem and context.
-The selected entries are applied to the existing upperdir. History lives
-outside the mount. The native PPT and PDF share editable/vector coordinates.
-'''
+    def cell(x, y, width, height, label, *, color='black', size=None):
+        s.rect(x, y, width, height, color, 'white', lw=.75)
+        v.label(x + .015, y + height / 2, width - .03, label, color=color, size=size)
+
+    s.rect(.28, .12, 8.04, 2.57, 'black', panel_fill, lw=.90)
+    s.rect(.28, 3.23, 8.04, 3.88, 'black', panel_fill, lw=.90)
+    s.circle(.61, .42, .135, 'red', panel_fill, lw=.85)
+    v.label(.505, .42, .21, '3', color='red')
+    v.label(.84, .42, 3.70, 'State synchronizer', size=19, bold=True, align='left')
+
+    v.label(.55, .82, 2.55, 'Rollback set S', note=True, color='red')
+    cell(.55, 1.00, 2.55, .38, SELECTED_LABEL.removeprefix('S = '), color='red')
+    v.arrow([(3.10, 1.19), (4.69, 1.19)], color='red', role='select_file_versions')
+
+    s.rect(4.69, .68, 3.41, 1.84, 'black', 'white', lw=.75)
+    v.label(4.82, .92, 3.15, 'Saved versions', size=23)
+    v.label(4.81, 1.22, .85, 'Version', note=True)
+    objects = EXAMPLE['objects']
+    columns = (5.79, 6.33, 6.87, 7.41)
+    for obj, x in zip(objects, columns):
+        v.label(x, 1.22, .49, obj, note=True)
+    checkpoints = [
+        dict(id='V0', before='E3', view=['f0', 'g0', 'h0', '∅']),
+        dict(id='V1', before='E6', view=['f2', 'g1', 'h0', '∅']),
+        dict(id='V2', before='E7', view=['f2', 'g1', '∅', '∅']),
+    ]
+    selected_versions = {'f': 'V0', 'h': 'V1', 'p': 'V2'}
+    for row, checkpoint in enumerate(checkpoints):
+        y = 1.37 + row * .36
+        v.label(4.81, y + .16, .85, checkpoint['id'], note=True)
+        for obj, x, value in zip(objects, columns, checkpoint['view']):
+            color = 'red' if selected_versions.get(obj) == checkpoint['id'] else 'black'
+            cell(x, y, .49, .32, value, color=color)
+
+    s.rect(.55, 1.95, 2.55, .50, 'black', 'white', dash=True, lw=.75)
+    v.label(.65, 2.20, 2.35, 'Isolated audit', size=23)
+    v.arrow([(1.825, 1.38), (1.825, 1.95)], color='red', role='audit_calls')
+    v.label(.62, 1.67, 1.10, 'Set S', note=True, color='red', align='left')
+    v.arrow([(4.69, 2.20), (3.10, 2.20)], role='audit_file_versions')
+    v.label(3.19, 1.99, 1.41, 'File versions', note=True)
+
+    s.curved_path([(1.825, 2.45), (1.825, 2.96), (.57, 2.96), (.57, 6.635)],
+                  'red', lw=v.FLOW_PT)
+    v.label(1.97, 2.93, 1.73, 'Validated plan', note=True, color='red', align='left')
+    for center in (4.54, 6.635):
+        v.arrow([(.57, center), (.94, center)], color='red', role='apply_plan')
+
+    s.rect(.94, 3.49, 7.16, 2.20, 'black', 'white', lw=.75)
+    v.label(1.09, 3.78, 6.86, 'Filesystem', size=21)
+    columns_before = (2.02, 2.70, 3.38, 4.06)
+    columns_after = (5.18, 5.86, 6.54, 7.22)
+    for positions in (columns_before, columns_after):
+        for obj, x in zip(objects, positions):
+            v.label(x, 4.14, .56, obj, note=True)
+    for y, label, before, after in (
+        (4.38, 'Upper U', EXAMPLE['upper_before'], EXAMPLE['upper_after']),
+        (4.80, 'Merged', EXAMPLE['merged_before'], EXAMPLE['merged_after']),
+    ):
+        v.label(1.10, y + .16, .90, label, note=True, align='left')
+        for index, (before_x, after_x) in enumerate(zip(columns_before, columns_after)):
+            color = 'red' if objects[index] in selected_versions else 'black'
+            cell(before_x, y, .56, .32, before[index], color=color)
+            cell(after_x, y, .56, .32, after[index], color=color)
+        center = y + .16
+        v.arrow([(4.62, center), (5.18, center)], color='red', role='restore_files')
+
+    s.line(1.10, 5.21, 7.94, 5.21, 'gray', lw=.58, arrow=False)
+    v.label(1.10, 5.48, 1.68, 'Shared lower L', note=True, align='left')
+    lower = EXAMPLE['lower']
+    for index, value in enumerate(lower):
+        cell(3.62 + index * .68, 5.32, .56, .32, value)
+
+    s.rect(.94, 5.91, 7.16, 1.05, 'black', 'white', lw=.75)
+    v.label(1.09, 6.15, 6.86, 'Agent context', size=21)
+    shared_turn = EXAMPLE['turns'][-1]
+    for index, call in enumerate(shared_turn):
+        x = 1.15 + index * .98
+        color = 'red' if call in EXAMPLE['selected_steps'] else 'black'
+        cell(x, 6.47, .86, .33, f'{call}/r{call[1:]}', color=color)
+    v.arrow([(4.95, 6.635), (6.83, 6.635)], color='red', role='filter_context')
+    v.label(5.38, 6.42, 1.02, 'Filter S', note=True, color='red')
+    cell(6.83, 6.47, 1.02, .33, 'E5/r5')
+
+    notes = (
+        'The State synchronizer receives the file rollback set S. It chooses '
+        'saved states for f, h, and p from V0, V1, and V2. The runtime checks '
+        'the plan in an isolated branch before applying it to the live filesystem '
+        'and agent context. Restoring selected upper entries exposes f0 and h0 '
+        'in the shared lower and removes p1. Independent g1 remains in the upper. '
+        'The context excerpt shows E5 through E8 from the same turn. Filtering S '
+        'leaves E5/r5 in the next model request.'
+    )
+    layout = v.report()
+    layout['typography']['heading_pt'] = 19
+    layout['paper_include_width_fraction'] = .9
+    layout['primary_font_at_actual_paper_width_pt'] = round(v.NODE_PT * .9 * 3.35 / WIDTH, 2)
+    layout['line_semantics'] = dict(
+        solid_red_arrow='rollback set and plan flow',
+        solid_black_arrow='selected versions',
+        dashed_frame='isolated audit',
+    )
     report = finish(s, 'Lancet-Design-Workflow.pptx', 'Lancet-Design-Workflow.pdf', notes, dict(
-        title='Lancet: checkpoint selection and selective filesystem reconstruction',
-        overview_steps=[2,3],
+        title='State Synchronizer',
+        overview_steps=[3],
         baseline=lower,
-        states=[dict(title=q['title'], upper=q['upper'], merged=q['merged']) for q in states],
-        selected_steps=EXAMPLE['selected_steps'], retained_steps=EXAMPLE['retained_steps'],
-        filesystem_edges=EXAMPLE['filesystem_edges'], message_edges=EXAMPLE['message_edges'],
-        shown_dependency_edges=False,
-        checkpoint_views=checkpoints, selected_checkpoint_versions=selected_versions,
+        states=[
+            dict(title='Before rollback', upper=EXAMPLE['upper_before'], merged=EXAMPLE['merged_before']),
+            dict(title='After rollback', upper=EXAMPLE['upper_after'], merged=EXAMPLE['merged_after']),
+        ],
+        selected_steps=EXAMPLE['selected_steps'],
+        retained_steps=EXAMPLE['retained_steps'],
+        checkpoint_views=checkpoints,
+        selected_checkpoint_versions=selected_versions,
         checkpoint_view_semantics='merged view over the shared lower baseline',
         restoration_base='current filesystem state',
-        selection_rule='latest compatible checkpoint before the first selected mutation per path group',
+        selection_rule='latest compatible saved state before the first selected mutation per path group',
         before_images=[dict(object=obj, before=step, prior_upper=None)
-                       for obj,step in EXAMPLE['before_images']],
-        history_is_mounted_layer=False, baseline_commit=False, atomic_probe_swap=False,
-        synchronized_outputs=['live upperdir','agent context'],
-        routing_clearance=dict(checkpoint_row_pitch_inches=.43,
-            checkpoint_cell_vertical_gap_inches=.13,upper_cell_horizontal_gap_inches=.11),
-        original_layout_preserved=True, **v.report()))
-    shutil.copyfile(OUT/'layout-check-design-visual.json', OUT/'layout-check-visual.json')
+                       for obj, step in EXAMPLE['before_images']],
+        history_is_mounted_layer=False,
+        context_before=shared_turn,
+        context_after=['E5'],
+        synchronized_outputs=['live upperdir', 'agent context'],
+        **layout))
+    shutil.copyfile(OUT / 'layout-check-design-visual.json', OUT / 'layout-check-visual.json')
     return report
 
 

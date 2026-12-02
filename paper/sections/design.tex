@@ -1,318 +1,320 @@
-\section{Lancet Design}
+\section{\textsc{Lancet} Design and Implementation}
 \label{sec:design}
 \label{sec:aet-model}
-\system coordinates filesystem and agent-context recovery through one
-rollback set $S$. Recovery starts with a user report naming the file or
-files to roll back. The reference checkpoint denotes the state after a
-selected call; the default is the committed boundary. The report identifies
-a file-history range to withdraw, without identifying a faulty step or
-deciding which edit was semantically wrong.
+
+The interleaving of affected and independent commands in
+\S\ref{sec:motivation} motivates \system, which follows file dependencies
+and reuse of values from command results for selective rollback across files and agent
+context while preserving commands outside the affected set.
+
+\subsection{Design Goals}
+\label{sec:design-goals}
+
+\begin{itemize}[leftmargin=1.25em,itemsep=.35em,topsep=.35em]
+\item \emph{Efficient.}
+\system should provide efficient state tracing, checkpoint management,
+and rollback selection.
+\item \emph{Correct.}
+\system should remove affected commands and their effects from the filesystem
+and agent context while preserving independent work from unaffected commands.
+\item \emph{Generic.}
+\system should remain decoupled from the Linux kernel, supporting different
+stackable filesystems (e.g., OverlayFS, YoloFS~\cite{yolofs}) over various
+backing filesystems (e.g., Ext4 and reflink-enabled XFS).
+\end{itemize}
+
+\subsection{\textsc{Lancet} Overview}
+\label{sec:lancet-overview}
+
+\paragraph{\system components.}
+Figure~\ref{fig:overview} shows the three components of \system.
+1) The \emph{State tracer} links file accesses and changes to the
+arguments and result of each command. It uses these records to maintain
+the dependency graph, saves changed file versions, and manages
+checkpoints in user space.
+2) The \emph{Rollback selector} takes a file and reference checkpoint or
+a step ID as input. It uses the dependency graph to identify the commands
+affected by the request and returns them as the rollback set $S$.
+3) The \emph{State synchronizer} uses $S$ to restore the affected files
+from saved versions. The same set identifies command/result pairs to remove from the agent context.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\linewidth]{FIG-Lancet-Overview.pdf}
-\caption{\textbf{Execution and selective recovery in \system.}
-\small\emph{A user identifies the file to roll back. Shared call identifiers
-connect dependency capture, saved
-versions, and conversation records. The selected set $S$ drives both
-filesystem restoration and agent-context updates.}}
+\includegraphics[width=0.9\linewidth]{figures/design-workflow/Lancet-Dependency-Closure.pdf}
+\caption{\textbf{Overview of \textsc{Lancet}.}
+\small\emph{The two rows of the forward search show the file and step
+requests, respectively. A plus sign marks newly reached commands. The
+filesystem and context views show the outcome of the file request after
+applying the rollback set.}}
 \label{fig:overview}
 \end{figure}
 
-In Figure~\ref{fig:overview}, a persistent worker executes
-calls in an OverlayFS merged view over a read-only lower baseline $L$ and
-writable upper state $U$~\cite{overlayfs}. Tool-dispatch hooks integrate
-SWE-agent and Codex; shared call identifiers link the file-effect ledger,
-saved versions, and conversation log. The three challenges in
-Section~\ref{sec:recovery-challenges} lead to three design points:
-\begin{itemize}
-\item \textbf{Select and validate $S$ via file and result dependencies.}
-Start from the mutations of the reported files and audit their joint dependency
-closure in an isolated branch (Section~\ref{sec:rollback-set}).
-\item \textbf{Control filesystem recovery in user space.}
-Retain object history incrementally, manage explicit OverlayFS checkpoints,
-and restore affected objects alongside current independent updates
-(Section~\ref{sec:userspace-fs}).
-\item \textbf{Synchronize agent context via shared call identifiers.}
-Use $S$ to remove withdrawn calls and results while preserving independent
-observations within and across turns
-(Section~\ref{sec:context-reconstruction}).
+\paragraph{Rollback workflow.}
+In Figure~\ref{fig:overview}, the State tracer \textcircled{\scriptsize 1} adds a
+node for each command. It adds a file edge from E3 to E4 when E4
+reads $f_1$ written by E3, and a context edge from E3 to E7 when E7
+uses a value returned by E3 as an argument. It saves $f_1$, $f_2$, and
+$g_1$ as E3, E4, and E5 write them.
+\begin{itemize}[leftmargin=1.25em,itemsep=.35em,topsep=.35em]
+\item \emph{File rollback.}
+Suppose the user requests rollback of changes to $f$ since checkpoint $C_0$.
+The Rollback selector \textcircled{\scriptsize 2} starts at E3 and E4,
+which modified $f$ after $C_0$. It reaches E6 from E4, E7 from E3, and
+E8 from E7. The State synchronizer \textcircled{\scriptsize 3} restores
+$f_0$ from $C_0$ and keeps $g_1$ in the workspace. In the context shown,
+it removes E6 and its result and retains E5 and its result.
+\item \emph{Step rollback.}
+Suppose the user requests rollback of step E7. The Rollback selector
+\textcircled{\scriptsize 2} starts at E7 and follows the file edge to E8,
+which reads the file created by E7. The search yields
+$S=\{\mathrm{E7},\mathrm{E8}\}$. The State synchronizer
+\textcircled{\scriptsize 3} removes the file that E7 created and keeps
+the versions $f_2$ and $g_1$ produced by earlier commands. In the agent
+context, it removes E7 and E8 and their recorded results.
+\item \emph{Others.}
+We maintain checkpoints in user space and use system calls to capture
+and restore file state. The design supports filesystems that provide
+these interfaces, e.g., OverlayFS~\cite{overlayfs} and
+YoloFS~\cite{yolofs}, for file restoration.
 \end{itemize}
 
-\subsection{Rollback Selection via File and Result Dependencies}
-\label{sec:rollback-set}
-A fault can propagate through a file, a reused tool result, or both.
-Figure~\ref{fig:dependency-closure} expands step 2 of
-Figure~\ref{fig:overview}: mutations of the reported file seed joint
-dependency closure, an isolated residue audit checks the resulting state,
-and the selected $S$ drives both filesystem restoration and agent-context synchronization.
+\subsection{State Tracer}
+\label{sec:version-retention}
+To capture dependencies across the filesystem and agent context while
+retaining earlier file state, we link file events, arguments, and results
+by shared command identifiers, incrementally save file versions,
+and manage user-space checkpoints.
 
-\begin{figure}[t]
-\centering
-\includegraphics[width=\linewidth]{figures/design-workflow/Lancet-Dependency-Closure.pdf}
-\caption{\textbf{Dependency capture and rollback-set selection.}
-\small\emph{File and result records feed step 2 of Figure~\ref{fig:overview}.
-The user names f with C0 before E3. Its mutations E3 and E4 seed joint
-expansion to E3, E4, and E6--E8, preserving E5. A clean residue audit
-supplies the same $S$ to filesystem and
-agent-context recovery. Dashed black edges denote file dependencies;
-red edges denote result reuse.}}
-\label{fig:dependency-closure}
-\end{figure}
-
-\textbf{Capturing dependencies across both channels.}
-Each exposed tool call receives an identifier linking its command, file
-effects, version references, and call/result pair; a submitted script is
-one recording unit. \texttt{strace}~\cite{strace} records reads and failed
+\paragraph{Building the dependency graph.}
+Each exposed command adds a graph node. File edges record dependencies
+through file and path state.
+Context edges record reuse of values returned by an earlier command in later
+command arguments. Commands reachable from the rollback seeds through these
+edges are affected commands; other active commands are independent of the request.
+A shared identifier links file events, version references, and the command and its result. A submitted script is one recording unit.
+\texttt{strace}~\cite{strace} records reads and failed
 lookups, while upper-state comparison identifies writes and deletions.
-Table~\ref{tab:dependency-rules} gives the direct edges
-$E_i\rightarrow E_j$ for $i<j$, where $R$, $W$, and $N$ denote reads or
-access checks, mutations, and failed lookups. Related state includes path
-hierarchies, resolved symlink ancestors, and cataloged object identifiers,
-including known hard-link aliases; renames contribute both names.
-The conversation log filters common and short strings from tool results
-and matches distinctive values against later arguments to add result edges.
+We build the graph incrementally during agent inference to overlap
+dependency tracking with model computation.
+
+Table~\ref{tab:dependency-rules} covers RR, RW, WR, and WW for active
+commands $E_i$ and $E_j$ ($i<j$). In the filesystem, $R$ reads/checks state
+and $W$ mutates it. WR links a mutation to a later read/check; WW links
+mutations of related state. In Figure~\ref{fig:overview}, E4 reads $f_1$
+from E3 and writes $f_2$, adding both WR and WW dependencies.
+Deletion followed by a failed lookup is
+also WR. RW applies only to a failed lookup followed by creation/update:
+if one command finds a configuration path absent and a later command creates
+it, withdrawing the check also withdraws that creation.
+Two reads of the same file add no RR edge.
+We match paths by hierarchy, resolved symlinks, and file identity,
+including hard links created before or during execution; renames
+contribute both names (\operationcasesref{}).
+
+In agent context, $W$ appends a result and $R$ reuses a returned value
+in later arguments. For example, E7 reuses a path returned
+by E3, adding a WR edge from E3 to E7 without shared-file accesses.
+We filter out short and common strings before matching returned values to
+later arguments. Appending distinct results or reusing a value in two
+commands adds no dependency between those commands by itself.
 
 \input{tables/dependency-rules}
 
-\textbf{Selecting calls via joint dependency closure.}
-The controller normalizes the reported paths, resolves known aliases, and
-selects all active mutations of those files after the reference checkpoint
-as roots $B$. It alternates forward expansion through file and result edges
-until neither adds a call. In Figure~\ref{fig:dependency-closure}, a report
-for f selects E3 and E4; file effects lead to E6, and reuse of the result from E3
-leads to E7, whose output E8 reads. The resulting
-$S=\{\mathrm{E3},\mathrm{E4},\mathrm{E6},\mathrm{E7},\mathrm{E8}\}$
-preserves independent E5 and captures the chain across both graphs.
-The controller derives one scope from the report; it does not enumerate
-faulty-step candidates or use task-test success to choose where to stop.
+\paragraph{Saving file versions.}
+Commands run in an OverlayFS copy-on-write view over a read-only lower
+layer $L$ and writable upper layer $U$~\cite{overlayfs}. Each logical
+recovery point references its parent and records changed
+paths, contents, metadata, and deletion state. Unchanged entries reuse
+existing versions. The version store shares immutable contents, and the
+active upper keeps separate writable copies. Recovery follows parent
+references and applies deltas to retrieve selected objects or materialize
+historical trees from the deltas.
 
-\textbf{Checking recovery before model continuation.}
-The filesystem controller supplies compatible pre-mutation versions for
-overlapping paths written or deleted by $S$
-(Section~\ref{sec:userspace-fs}). Before application, the runtime freezes
-the graph, active call/result identifiers, and expected saved file entries.
-It applies the plan in an isolated branch and checks for residual selected
-calls, visible results, dangling dependencies, and mismatched file state.
-Reported files must match the reference checkpoint; retained entries and
-the lower baseline must remain unchanged. Missing history, incompatible
-versions, or a failed check make recovery inconclusive. After a clean trial,
-the runtime verifies that the history has not changed, applies the same
-frozen plan, and repeats the audit before model continuation.
-The official task verifier evaluates subsequent repairs separately.
-
-\subsection{Filesystem Recovery via User-Space Control}
-\label{sec:userspace-fs}
-\label{sec:version-retention}
-\label{sec:selective-reconstruction}
-The selected calls can require a combination of file states absent from
-every checkpoint. The user-space controller in \system translates $S$ into
-object versions and restoration operations, using native Linux mount and
-file interfaces. OverlayFS supplies the merged view and copy-on-write
-behavior; the controller manages version history, checkpoint lifetimes,
-and selective restoration.
-
-\textbf{Retaining history via changed entries.}
-Figure~\ref{fig:version-capture} separates incremental object history from
-explicit checkpoints. Each logical recovery point references its parent
-and records changed paths, contents, metadata, and deletion state;
-unchanged state reuses its existing version. Immutable contents are shared
-in the version store, while the active upper keeps separate writable
-copies. E3 and E4 add f1 and f2; E5 adds g1 without copying earlier versions.
-Recovery follows parent references to retrieve selected objects, applying
-deltas where needed. A complete historical tree is materialized only when
-requested, avoiding repeated directory cloning and a new mounted
-checkpoint for every call.
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\linewidth]{figures/design-workflow/Lancet-Version-Capture.pdf}
-\caption{\textbf{Incremental history and explicit checkpoint creation.}
-\small\emph{Changed entries extend object history. An explicit checkpoint
-retains the old read-only view and starts a fresh writable upper; retained
-mount references are released at commit or close. Solid arrows show flow;
-dashed arrows associate saved file state with history records.}}
-\label{fig:version-capture}
-\end{figure}
-
-\textbf{Managing checkpoints via retained mounts.}
+\paragraph{Managing checkpoints in user space.}
 For an explicit storage checkpoint, the caller quiesces writers. The
 controller makes the current view read-only, retains a mount reference,
 detaches the view, and mounts a fresh writable upper over the frozen layers.
-In Figure~\ref{fig:version-capture}, checkpoint C1 references U0 and L
-after E5, and execution continues in U1. Retaining the mount defers
-superblock destruction to commit or close, while file data stay in their
-existing layers. Section~\ref{sec:eval-file-commit} measures checkpoint
-latency and the complete workflow, including reference release and cleanup.
+In Figure~\ref{fig:overview}, $C_1$ saves $f_2$ and $g_1$ after E5 by
+retaining $U_0$ and $L$ while execution continues in a fresh upper $U_1$.
+Retaining the mount defers superblock
+destruction to commit or close, while file data stay in their existing
+layers. \S\ref{sec:eval-file-commit} measures checkpoint latency and
+end-to-end workflow time for repeated checkpoint creation and file updates.
 
-\textbf{Reconstructing state via compatible object versions.}
-The controller groups overlapping paths mutated by $S$, placing a selected
-directory and its children together. For each group, it resolves the
-nearest compatible saved state before its earliest selected mutation and
-rejects retained mutations that overlap a group after its earliest selected
-mutation. Earlier retained writes remain in the saved state of that group.
-Groups may use different
-historical versions; paths outside them retain their current state.
-In Figure~\ref{fig:design-workflow}, f comes from V0 before E3, h from V1
-before E6, and p from V2 before E7. V0 has correct f0 but predates g1;
-V1 and V2 contain g1 together with affected f2. Selecting individual
-entries preserves the required f0/g1 combination.
-
-After isolated validation, the runtime checks the frozen history signature,
-stops the worker, and applies the same $S$ and saved versions in the live
-session. It restores the contents, metadata,
-and deletion state of each group in the upperdir. Removing an upper entry
-exposes its lower version or leaves the path absent. Removing f2 and the
-whiteout hiding h therefore exposes f0 and h0; removing p1 makes p absent,
-while independent g1 stays in $U$. The runtime refreshes mount scaffolding
-and filesystem tracking without replaying retained commands, then applies
-the same selection to agent context.
-
-\subsection{Context Synchronization via Shared Call Identifiers}
-\label{sec:context-reconstruction}
-Recovery also removes observations of withdrawn effects
-from the next model request. Shared identifiers let \system apply the same
-$S$ to file-effect records and agent-visible call/result pairs, retaining
-independent observations from partially withdrawn turns.
+\subsection{Rollback Selector}
+\label{sec:rollback-set}
+To separate affected commands from interleaved independent work, we select
+seed commands for a file or step request and search forward along dependencies through files and command results.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\linewidth]{figures/design-workflow/Lancet-Design-Workflow.pdf}
-\caption{\textbf{Applying one rollback set to files and agent context.}
-\small\emph{Blue cells select saved states for f, h, and p over shared
-lower $L$; current g1 remains active. The f0/g1 combination appears in no
-saved row. The same $S$ removes selected context pairs and retains E5/r5.
-The dashed frame denotes the isolated residue audit; WH is a whiteout and
-$\varnothing$ denotes absence.}}
+\includegraphics[width=0.9\linewidth]{figures/design-workflow/Lancet-Rollback-Selector.pdf}
+\caption{\textbf{Rollback Selector.}
+\small\emph{The search follows dashed black file edges and solid red
+context edges. Red cells mark the rollback set, and a plus sign marks
+each command reached from a seed.}}
+\label{fig:rollback-selector}
+\end{figure}
+
+\paragraph{Selecting seed commands.}
+The reference checkpoint identifies the file state to recover. Commands can
+read intermediate versions before later writes replace them. We therefore
+form the seed set $B$ from every active command that modified the reported files
+after the checkpoint, normalizing paths and resolving known aliases.
+Requests without a checkpoint use the last committed state.
+In Figure~\ref{fig:rollback-selector}, E3 writes $f_1$ and E4 replaces it
+with $f_2$ after $C_0$, so recovering $f$ to $C_0$ seeds both commands.
+A step request directly seeds the specified active, uncommitted command,
+E7 in this example, without including its dependencies.
+
+\paragraph{Forward search.}
+Effects of a withdrawn command propagate through its dependents. Starting
+with the seed set $S=B$, we follow outgoing file and context edges,
+adding each newly reached active command until all selected commands are explored.
+For the file request, E6 reads the edited $f$, E7 reuses a value returned
+by E3, and E8 reads the file created by E7. The search yields
+$S=\{\mathrm{E3},\mathrm{E4},\mathrm{E6},\mathrm{E7},\mathrm{E8}\}$
+and preserves E5, which independently updates $g$.
+For the step request, the outgoing edge from E7 reaches E8. The incoming
+edge from E3 is not traversed, giving $S=\{\mathrm{E7},\mathrm{E8}\}$.
+The selector passes $S$ to the State synchronizer, which uses it to apply the rollback to both files and agent context.
+
+\subsection{State Synchronizer}
+\label{sec:userspace-fs}
+\label{sec:selective-reconstruction}
+\label{sec:context-reconstruction}
+Selective rollback needs earlier versions of affected files alongside
+later independent updates. We compose these versions and remove the command/result pairs selected by the same rollback set, keeping the restored
+files and retained context aligned with the same set of surviving commands
+and their results.
+
+% Place the synchronizer with its discussion, after the selector analysis.
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.9\linewidth]{figures/design-workflow/Lancet-Design-Workflow.pdf}
+\caption{\textbf{State Synchronizer.}
+\small\emph{The version table marks $f$ from V0, $h$ from V1, and $p$ from
+V2 in red. In the filesystem, WH denotes a whiteout and $\varnothing$
+denotes an absent filesystem entry.}}
 \label{fig:design-workflow}
 \end{figure}
 
-After restoration succeeds, selected ledger steps and their call/result
-spans become inactive, with full records retained for audit. In the mixed
-turn in Figure~\ref{fig:design-workflow}, withdrawing E6--E8 preserves
-E5/r5, matching the retained g1 update. Turns with no surviving calls
-are omitted. The native tool-call log filters assistant call lists and
-their matching results; recovery removes stale control messages and adds
-a notice describing retained and withdrawn effects.
+\paragraph{Reconstructing state via compatible object versions.}
+In Figure~\ref{fig:design-workflow}, V0 contains correct f0 but predates
+independent g1, while V1 and V2 contain g1 with affected f2. We select
+f0 from V0 and keep g1, a combination absent from every checkpoint.
+The controller groups overlapping paths mutated by $S$, placing a selected
+directory and its children together. For each group, it uses the saved
+version history to recover the state immediately before the earliest
+selected mutation. Compatibility requires all retained mutations of the
+group to precede that point, so their updates are included in the saved
+state. A later retained mutation would be erased by restoration.
+In the figure, f comes from V0 before E3, h from V1 before E6, and p
+from V2 before E7. Paths outside these groups keep their current state
+in the writable layer.
 
-System and task messages, surviving pairs, and the recovery notice form
-the next model request. If older history is summarized to meet the context
-budget, summaries are rebuilt from active spans so withdrawn results do
-not reappear through compaction. Saving the ledger and conversation
-together in session metadata keeps subsequent execution tied to the same
-recovery decision.
+\paragraph{Checking and applying the rollback plan.}
+The runtime fixes the graph, active command identifiers, and expected
+file entries, then tests the plan in an isolated branch
+(Figure~\ref{fig:design-workflow}). It verifies that selected commands and their results are removed, retained commands have no recorded dependencies on
+withdrawn commands, and restored files match the selected versions.
+Reported files are checked against the reference checkpoint; retained
+entries and the lower layer are checked against their prior state.
+We provide a detailed proof of correctness for \system in
+\ifdefined\submissionversion
+Supplement~B.
+\else
+Appendix~\ref{app:recovery-proof}.
+\fi
+Missing versions,
+incompatible groups, or failed checks invalidate the trial.
+After a successful trial, the runtime verifies that the active history
+is unchanged, stops the worker, and applies the same $S$ and versions
+to the live session, restoring contents, metadata, and deletion state.
+Removing f2 and the whiteout hiding h exposes f0 and h0; removing p1
+makes p absent, while g1 stays in $U$. The runtime refreshes filesystem
+tracking without replaying commands.
+
+\paragraph{Synchronizing agent context via shared command identifiers.}
+Using shared identifiers, we apply $S$ to agent-visible command/result pairs after
+file restoration. Selected ledger steps and their spans become inactive,
+with full records retained for audit. In the mixed
+turn in Figure~\ref{fig:design-workflow}, withdrawing E6--E8 preserves
+E5/r5, matching the retained g1 update. Recovery filters assistant command
+lists and corresponding results, omits empty turns and stale control messages,
+and adds a notice describing retained and withdrawn effects.
+System and task messages, surviving pairs, and this notice form the next
+model request. Summaries are rebuilt from active spans so withdrawn
+results do not reappear through compaction. The runtime saves the ledger and conversation
+together and repeats the audit on the live state before model continuation
+with the restored files.
+
+% Queue the implementation figure before the following wide evaluation figure.
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{FIG-Lancet-Overview.pdf}
+\caption{\textbf{\textsc{Lancet} on OverlayFS.}
+\small\emph{We support Ext4 and XFS as backing filesystems. We use one
+rollback set $S$ to restore the writable upper layer and synchronize the
+agent context.}}
+\label{fig:lancet-overlayfs}
+\end{figure}
 
 \subsection{Correctness of Selective Recovery}
 \label{sec:recovery-correctness}
-Let $F$ be the normalized files named by the user, $c$ the reference
-checkpoint, and $X_c$ its filesystem state. Let $H$ be the finite active
-history, $G$ the union of recorded file and result edges, $W_i$ the mutation
-footprint of $E_i$, and $V_i$ its pre-call saved versions. Write
-$W(A)=\bigcup_{E_i\in A}W_i$. Edges point forward in call order. Footprints include
-contents, supported metadata, deletions, related paths, and known aliases;
-$\bowtie$ denotes footprint overlap. Calls execute serially over a fixed
-lower baseline, with no untracked writers during recovery. Saved versions
-faithfully represent this history, and file effects and call/result records
-share identifiers. To cover actual propagation, $G$ must contain all true
-dependencies within this managed state. State equality covers contents,
-supported metadata, presence, and active call/result records.
-Distinctive-string matching alone does not establish capture completeness.
+We assume serial execution over a fixed lower layer, exclusive write
+access during recovery, complete recording of the managed file dependencies
+and reuse of values from command results defined in \S\ref{sec:version-retention}, and
+accurate saved file versions. Recovery accepts a restored path group only if its retained mutations
+precede its earliest selected mutation in execution order.
 
-Algorithm~\ref{alg:causal-rollback} computes the scope of the report and applies
-it. $\operatorname{Audit}$ checks frozen expected versions, checkpoint
-files, active identifiers, retained entries, and the lower baseline as
-described in Section~\ref{sec:rollback-set}. Its acceptance condition is
-independent of the test outcome for the original task.
-Write $Z=(X,C,\operatorname{Active}(H))$. The fixed transformation $T_S$
-restores each group from $V_{m(p)}$, projects records onto $R$, and marks
-$S$ inactive. $\operatorname{Fresh}(A)$ checks the frozen history signature;
-$\bot$ denotes rejection or inconclusive recovery.
-
-\begin{algorithm}[H]
-\caption{File-scoped recovery}
-\label{alg:causal-rollback}
-\footnotesize
-\textbf{Input:} $F,c,H,G,V,Z$
-\begin{enumerate}[label=\arabic*:,ref=\arabic*,leftmargin=1.7em,labelsep=.4em,topsep=2pt,itemsep=0pt,parsep=0pt]
-\item $B\gets\{E_i\in H\mid i>c\ \land\ W_i\bowtie F\}$ \label{algline:file-roots}
-\item \textbf{if} $B=\varnothing$ \textbf{return} $\bot$
-\item $S\gets\operatorname{Reach}_G(B)$ \label{algline:closure-start}\label{algline:closure-end}
-\item $R\gets H\setminus S$;
-$\mathcal{P}\gets\operatorname{OverlapGroups}(W(S))$
-\item $m(p)\gets\min\{i\mid E_i\in S,\ W_i\bowtie p\}$, $p\in\mathcal{P}$
-\item \textbf{if} $\exists p\in\mathcal{P},E_j\in R:\ j>m(p)\land W_j\bowtie p$ \textbf{return} $\bot$ \label{algline:conflict}
-\item $A\gets\operatorname{Freeze}(F,c,H,G,V,Z,S)$
-\item $Z_t\gets T_S(\operatorname{Clone}(Z))$ \label{algline:restore}\label{algline:context}
-\item \textbf{if} $\neg\operatorname{Audit}(Z_t,A)\lor\neg\operatorname{Fresh}(A)$ \textbf{return} $\bot$
-\item $Z\gets T_S(Z)$
-\item \textbf{return} $(Z,S,\operatorname{Audit}(Z,A))$
+\paragraph{Theorem 1.}
+\emph{For file and step requests, \system satisfies two properties under
+the assumptions stated above:}
+\begin{enumerate}[leftmargin=1.4em,label=\arabic*.,nosep]
+  \item \emph{The selected set is the smallest set containing the seed
+  commands and closed under the recorded dependencies.}
+  \item \emph{Accepted recovery removes selected file effects and
+  command/result pairs and preserves retained work; for file requests,
+  it restores files to the reference state.}
 \end{enumerate}
-\end{algorithm}
 
-\textbf{Proposition 1 (file-scope rollback consistency).}
-Under the assumptions above, an accepted recovery removes every call
-reachable from $B$, preserves the retained history $R$, and satisfies
-\[
-  X^{+}|_F=X_c|_F,\qquad
-  C^{+}=\operatorname{Project}(C,R).
-\]
-Filesystem state outside the restored groups is unchanged. Retained calls
-have no dependency on the withdrawn scope in the covered dependency graph.
+\operationcasesref{} gives operation-level validation;
+\ifdefined\submissionversion
+Supplement~B
+\else
+Appendix~\ref{app:recovery-proof}
+\fi
+proves the theorem and fixed-plan idempotence.
 
-\emph{Proof by contradiction.}
-Suppose recovery is accepted but violates the proposition. Then a dependency
-is left unresolved, a filesystem entry is incorrect, or the active history
-and context disagree with $R$.
-
-Suppose a call depending on $B$ remains in $R$, or a retained call consumes
-a withdrawn version or result. Capture completeness gives a path in $G$
-from $S$ to that call. Its first edge leaving $S$ contradicts
-$S=\operatorname{Reach}_G(B)$. Also, $T_S$ marks every call in $S$
-inactive, so no selected call can remain active.
-
-Suppose a filesystem entry is incorrect. Outside the restored groups,
-$T_S$ makes no assignment, contradicting any change there. Within a group
-$p$, faithful $V_{m(p)}|_p$ contains all earlier retained writes and no
-selected mutation of $p$. A later retained mutation overlapping $p$ would
-trigger rejection at line~\ref{algline:conflict}, contrary to acceptance.
-Thus restoring $V_{m(p)}|_p$ cannot leave a selected effect or lose a
-retained one; restoring one group cannot overwrite the restored state of a
-disjoint group.
-In particular, $X^{+}|_F\ne X_c|_F$ would require a surviving post-$c$
-mutation of $F$ or an incorrect saved version. The former belongs to
-$B\subseteq S$ and is removed; the latter contradicts faithful history.
-
-Finally, suppose a withdrawn call/result remains visible or a retained pair
-is lost. Shared identifiers and projection onto $R$ remove exactly $S$,
-contradicting that discrepancy. The frozen-history check excludes a changed
-plan between trial and application, and the final audit must pass before
-continuation. Every possible violation therefore contradicts closure,
-faithful restoration, projection, or acceptance.
-
-\textbf{Corollary (idempotence of a fixed plan).}
-Let $Z=(X,C,\operatorname{Active}(H))$ and let $T_S$ apply the frozen
-saved versions, inactive marks, and record projection. Then
-$T_S(T_S(Z))=T_S(Z)$.
-\emph{Proof by contradiction.} Suppose a second application changes a
-managed file entry, active mark, or call/result record. The first application
-already assigns the fixed versions, marks $S$ inactive, and projects onto
-$R$. Repeating those assignments cannot change an entry or mark, and
-projecting records already in $R$ cannot change them. This contradicts the
-assumed difference. Recovery notices and audit counters are outside this
-state equality; the API rejects stale plans during application.
-
-This proves consistency of the requested rollback, conditional on capture
-coverage. It neither identifies an upstream mistake outside the reported
-scope nor proves that the original task is solved. A semantically valid
-checkpoint restores that validity for the reported files; subsequent task
-completion is checked separately.
+% Queue Figure 8 early so it appears above the evaluation on the next page.
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\linewidth]{FIG-System-Micro-Recovery.pdf}
+  \caption{\textbf{Recovery scope on fixed command trajectories.}
+  \small\emph{Top: valid commands discarded. Bottom: total commands withdrawn.
+  Columns vary trajectory length, fault position, and the fraction of later
+  commands affected. Each sweep point averages ten cases with three
+  repetitions each; bands show 95\% case-bootstrap intervals over the ten
+  distinct cases represented at each sweep point.}}
+  \label{fig:system-micro-recovery}
+\end{figure*}
 
 \subsection{Implementation}
 \label{sec:implementation}
-\system runs in user space over Linux OverlayFS with XFS as the backing
-filesystem. The runtime handles dependency tracking, rollback selection,
-and agent-context synchronization.
+Commands execute in a private mount namespace with an OverlayFS view,
+while the user-space runtime manages tracing, checkpoints, and recovery.
+\system supports Ext4 and XFS as backing filesystems.
+Both implementations share the same logic for
+dependency tracking, rollback selection, and agent-context synchronization.
+Figure~\ref{fig:lancet-overlayfs} shows the execution and recovery paths
+over OverlayFS.
 
-\system uses native XFS reflink to retain new regular-file versions and
-restore writable upper entries. Reflink shares unchanged data blocks
-across distinct inodes, keeping saved versions isolated from later writes.
+\begin{itemize}[leftmargin=0.9em,labelsep=0.35em]
+  \item \textbf{Ext4 implementation.}
+  \system copies regular-file data to save a new version or restore a writable upper-layer entry.
+  \item \textbf{XFS implementation.}
+  \system uses native reflinks to save new regular-file versions and
+  restore writable entries in the upper layer. Reflinks share unchanged
+  blocks and isolate saved versions from writes to the active upper layer.
+\end{itemize}

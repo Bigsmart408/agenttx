@@ -1,20 +1,50 @@
 {
-  "title": "From execution evidence to a rollback set",
-  "overview_steps": [
-    2
+  "title": "Overview of LANCET",
+  "style_reference": "GOGETAFS components figure supplied by the user",
+  "components": [
+    "State tracer",
+    "Rollback selector",
+    "State synchronizer"
   ],
-  "evidence": {
-    "file": [
-      "E3",
-      "f1",
-      "E4"
+  "filesystem_history": "User-space checkpoints",
+  "checkpoint_examples": {
+    "C0": [
+      "f0",
+      "g0"
     ],
-    "result": [
-      "E3",
-      "report.json",
-      "E7"
+    "C1": [
+      "f2",
+      "g1"
     ]
   },
+  "filesystem_example": {
+    "current": [
+      "f2",
+      "g1"
+    ],
+    "restored": [
+      "f0",
+      "g1"
+    ]
+  },
+  "context_example": {
+    "current": [
+      "E5/r5",
+      "E6/r6"
+    ],
+    "restored": [
+      "E5/r5"
+    ]
+  },
+  "overview_steps": [
+    1,
+    2,
+    3
+  ],
+  "dependency_sources": [
+    "file events",
+    "results and arguments"
+  ],
   "filesystem_edges": [
     [
       "E3",
@@ -33,257 +63,405 @@
       "E6"
     ]
   ],
-  "file_edge_objects": [
-    "f1",
-    "f2",
-    "p1",
-    "f history"
-  ],
   "message_edges": [
     [
       "E3",
       "E7"
     ]
   ],
-  "expansion_sets": [
+  "file_roots": [
+    "E3",
+    "E4"
+  ],
+  "step_roots": [
+    "E7"
+  ],
+  "forward_search_rows": [
     [
-      "E3",
-      "E4"
+      "E3, E4",
+      "+E6, E7",
+      "+E8"
     ],
     [
-      "E3",
-      "E4",
-      "E6",
-      "E7"
-    ],
-    [
+      "E7",
+      "+E8"
+    ]
+  ],
+  "recovery_outputs": {
+    "file": [
       "E3",
       "E4",
       "E6",
       "E7",
       "E8"
-    ]
-  ],
-  "recovery_input": "user file report",
-  "reported_files": [
-    "f"
-  ],
-  "reference_checkpoint": "C0 before E3",
-  "file_roots": [
-    "E3",
-    "E4"
-  ],
-  "validation": "frozen file-state and command/result residue audit",
-  "task_test_used_for_selection": false,
-  "selected_steps": [
-    "E3",
-    "E4",
-    "E6",
-    "E7",
-    "E8"
-  ],
-  "retained_steps": [
-    "E1",
-    "E2",
-    "E5"
-  ],
-  "simplification": {
-    "removed": [
-      "OverlayFS before/after state",
-      "standalone result-reuse chain",
-      "duplicated expansion-stage boxes"
     ],
-    "preserved": [
-      "file report and post-checkpoint mutations",
-      "all file and result edges",
-      "joint closure and independent E5"
-    ],
-    "connections": [
-      "file accesses/changes and result/argument inputs",
-      "isolated residue audit",
-      "shared S to filesystem and context recovery"
+    "step": [
+      "E7",
+      "E8"
     ]
   },
-  "routing_clearance": {
-    "dependency_bypass_to_root_row_inches": 0.34
-  },
+  "synchronized_outputs": [
+    "filesystem",
+    "agent context"
+  ],
   "typography": {
-    "family": "Times New Roman",
-    "node_pt": 21,
+    "family": "Nimbus Roman No9 L",
+    "node_pt": 20,
     "annotation_pt": 18,
-    "heading_pt": 21,
+    "heading_pt": 19,
     "bold_headings_only": true,
     "math_symbol_font": "Cambria Math",
     "labels": [
       {
-        "text": "File accesses / changes",
-        "size_pt": 21,
+        "text": "Commands",
+        "size_pt": 23,
         "bold": false,
-        "family": "Times New Roman"
+        "family": "Nimbus Roman No9 L"
       },
       {
-        "text": "Tool results / arguments",
-        "size_pt": 21,
-        "bold": false,
-        "family": "Times New Roman"
+        "text": "Execution",
+        "size_pt": 19,
+        "bold": true,
+        "family": "DejaVu Sans"
       },
       {
-        "text": "2",
+        "text": "Tool arguments",
         "size_pt": 18,
         "bold": false,
-        "family": "Times New Roman"
+        "family": "Nimbus Roman No9 L"
       },
       {
-        "text": "Select and validate S",
-        "size_pt": 21,
+        "text": "1",
+        "size_pt": 20,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "State tracer",
+        "size_pt": 19,
         "bold": true,
-        "family": "Times New Roman"
+        "family": "DejaVu Sans"
       },
       {
-        "text": "User file: f",
-        "size_pt": 21,
+        "text": "File events",
+        "size_pt": 20,
         "bold": false,
-        "family": "Times New Roman"
+        "family": "Nimbus Roman No9 L"
       },
       {
-        "text": "Since C0",
-        "size_pt": 21,
+        "text": "Results / arguments",
+        "size_pt": 20,
         "bold": false,
-        "family": "Times New Roman"
+        "family": "Nimbus Roman No9 L"
       },
       {
-        "text": "B = {E3, E4}",
-        "size_pt": 21,
+        "text": "Save file versions",
+        "size_pt": 20,
         "bold": false,
-        "family": "Times New Roman"
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "Dependency graph",
+        "size_pt": 23,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "Edges",
+        "size_pt": 18,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
       },
       {
         "text": "E3",
-        "size_pt": 21,
+        "size_pt": 20,
         "bold": false,
-        "family": "Times New Roman"
+        "family": "Nimbus Roman No9 L"
       },
       {
         "text": "E4",
-        "size_pt": 21,
+        "size_pt": 20,
         "bold": false,
-        "family": "Times New Roman"
+        "family": "Nimbus Roman No9 L"
       },
       {
         "text": "E6",
-        "size_pt": 21,
+        "size_pt": 20,
         "bold": false,
-        "family": "Times New Roman"
+        "family": "Nimbus Roman No9 L"
       },
       {
         "text": "E7",
-        "size_pt": 21,
+        "size_pt": 20,
         "bold": false,
-        "family": "Times New Roman"
+        "family": "Nimbus Roman No9 L"
       },
       {
         "text": "E8",
-        "size_pt": 21,
+        "size_pt": 20,
         "bold": false,
-        "family": "Times New Roman"
+        "family": "Nimbus Roman No9 L"
       },
       {
         "text": "E5",
-        "size_pt": 21,
+        "size_pt": 20,
         "bold": false,
-        "family": "Times New Roman"
+        "family": "Nimbus Roman No9 L"
       },
       {
-        "text": "f1",
+        "text": "File edge",
         "size_pt": 18,
         "bold": false,
-        "family": "Times New Roman"
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "Context edge",
+        "size_pt": 18,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "Recovery",
+        "size_pt": 19,
+        "bold": true,
+        "family": "DejaVu Sans"
+      },
+      {
+        "text": "User-space checkpoints",
+        "size_pt": 23,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "C0",
+        "size_pt": 20,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "f0",
+        "size_pt": 20,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "g0",
+        "size_pt": 20,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "C1",
+        "size_pt": 20,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
       },
       {
         "text": "f2",
-        "size_pt": 18,
+        "size_pt": 20,
         "bold": false,
-        "family": "Times New Roman"
+        "family": "Nimbus Roman No9 L"
       },
       {
-        "text": "p1",
-        "size_pt": 18,
+        "text": "g1",
+        "size_pt": 20,
         "bold": false,
-        "family": "Times New Roman"
+        "family": "Nimbus Roman No9 L"
       },
       {
-        "text": "report.json",
+        "text": "Object versions",
         "size_pt": 18,
         "bold": false,
-        "family": "Times New Roman"
+        "family": "Nimbus Roman No9 L"
       },
       {
-        "text": "Independent",
+        "text": "User request",
+        "size_pt": 23,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "File f + C0",
+        "size_pt": 20,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "or",
+        "size_pt": 20,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "Step E7",
+        "size_pt": 20,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "E3, E4",
+        "size_pt": 20,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "E7",
+        "size_pt": 20,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "File scope",
         "size_pt": 18,
         "bold": false,
-        "family": "Times New Roman"
+        "family": "Nimbus Roman No9 L"
       },
       {
-        "text": "Keep g1",
+        "text": "Step ID",
         "size_pt": 18,
         "bold": false,
-        "family": "Times New Roman"
+        "family": "Nimbus Roman No9 L"
       },
       {
-        "text": "S = {E3, E4, E6\u2013E8}",
+        "text": "Forward search",
+        "size_pt": 23,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "E3, E4",
+        "size_pt": 20,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "+E6, E7",
+        "size_pt": 20,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "+E8",
+        "size_pt": 20,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "E7",
+        "size_pt": 20,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "+E8",
+        "size_pt": 20,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "Recorded graph",
+        "size_pt": 18,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "Seeds",
+        "size_pt": 18,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "2",
+        "size_pt": 20,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "Rollback selector",
+        "size_pt": 19,
+        "bold": true,
+        "family": "DejaVu Sans"
+      },
+      {
+        "text": "Rollback set S",
+        "size_pt": 18,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "Filesystem",
         "size_pt": 21,
         "bold": false,
-        "family": "Times New Roman"
+        "family": "Nimbus Roman No9 L"
       },
       {
-        "text": "Residue audit",
+        "text": "f2",
+        "size_pt": 20,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "g1",
+        "size_pt": 20,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "f0",
+        "size_pt": 20,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "g1",
+        "size_pt": 20,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "Agent context",
         "size_pt": 21,
         "bold": false,
-        "family": "Times New Roman"
+        "family": "Nimbus Roman No9 L"
       },
       {
-        "text": "clean",
+        "text": "E5/r5",
+        "size_pt": 20,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "E6/r6",
+        "size_pt": 20,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "E5/r5",
+        "size_pt": 20,
+        "bold": false,
+        "family": "Nimbus Roman No9 L"
+      },
+      {
+        "text": "Saved versions",
         "size_pt": 18,
         "bold": false,
-        "family": "Times New Roman"
+        "family": "Nimbus Roman No9 L"
       },
       {
-        "text": "Apply audited S",
-        "size_pt": 18,
+        "text": "3",
+        "size_pt": 20,
         "bold": false,
-        "family": "Times New Roman"
+        "family": "Nimbus Roman No9 L"
       },
       {
-        "text": "Restore filesystem",
-        "size_pt": 21,
-        "bold": false,
-        "family": "Times New Roman"
-      },
-      {
-        "text": "Sync agent context",
-        "size_pt": 21,
-        "bold": false,
-        "family": "Times New Roman"
-      },
-      {
-        "text": "Flow",
-        "size_pt": 18,
-        "bold": false,
-        "family": "Times New Roman"
-      },
-      {
-        "text": "File",
-        "size_pt": 18,
-        "bold": false,
-        "family": "Times New Roman"
-      },
-      {
-        "text": "Result",
-        "size_pt": 18,
-        "bold": false,
-        "family": "Times New Roman"
+        "text": "State synchronizer",
+        "size_pt": 19,
+        "bold": true,
+        "family": "DejaVu Sans"
       }
-    ]
+    ],
+    "panel_title_pt": 23
   },
   "connectors": {
     "shaft_pt": 1.6,
@@ -293,17 +471,17 @@
     "gap_inches": 0,
     "arrows": [
       {
-        "role": "flow",
+        "role": "call_arguments",
         "color": "black",
         "dash": false,
         "points": [
           [
-            2.15,
-            0.54
+            2.59,
+            0.53
           ],
           [
-            2.15,
-            0.97
+            2.59,
+            1.12
           ]
         ],
         "shaft_pt": 1.6,
@@ -311,53 +489,17 @@
         "head_width_pt": 7.2
       },
       {
-        "role": "flow",
+        "role": "record_edges",
         "color": "black",
         "dash": false,
         "points": [
           [
-            6.45,
-            0.54
+            3.45,
+            2.175
           ],
           [
-            6.45,
-            0.97
-          ]
-        ],
-        "shaft_pt": 1.6,
-        "head_length_pt": 9.0,
-        "head_width_pt": 7.2
-      },
-      {
-        "role": "flow",
-        "color": "black",
-        "dash": false,
-        "points": [
-          [
-            2.73,
-            1.91
-          ],
-          [
-            3.1,
-            1.91
-          ]
-        ],
-        "shaft_pt": 1.6,
-        "head_length_pt": 9.0,
-        "head_width_pt": 7.2
-      },
-      {
-        "role": "flow",
-        "color": "black",
-        "dash": false,
-        "points": [
-          [
-            5.3,
-            1.91
-          ],
-          [
-            6.0,
-            1.91
+            4.19,
+            2.175
           ]
         ],
         "shaft_pt": 1.6,
@@ -370,12 +512,12 @@
         "dash": true,
         "points": [
           [
-            1.16,
-            2.93
+            4.85,
+            2.18
           ],
           [
-            2.64,
-            2.93
+            5.42,
+            2.18
           ]
         ],
         "shaft_pt": 1.6,
@@ -388,12 +530,12 @@
         "dash": true,
         "points": [
           [
-            3.3600000000000003,
-            2.93
+            5.89,
+            2.18
           ],
           [
-            4.84,
-            2.93
+            6.47,
+            2.18
           ]
         ],
         "shaft_pt": 1.6,
@@ -406,12 +548,12 @@
         "dash": true,
         "points": [
           [
-            3.3600000000000003,
-            3.77
+            5.89,
+            2.64
           ],
           [
-            4.84,
-            3.77
+            6.47,
+            2.64
           ]
         ],
         "shaft_pt": 1.6,
@@ -424,20 +566,20 @@
         "dash": true,
         "points": [
           [
-            0.8,
-            2.75
+            4.615,
+            2.02
           ],
           [
-            0.8,
-            2.44
+            4.615,
+            1.83
           ],
           [
-            5.2,
-            2.44
+            6.705,
+            1.83
           ],
           [
-            5.2,
-            2.75
+            6.705,
+            2.02
           ]
         ],
         "shaft_pt": 1.6,
@@ -450,96 +592,16 @@
         "dash": false,
         "points": [
           [
-            0.8,
-            3.11
+            4.615,
+            2.34
           ],
           [
-            0.8,
-            3.77
+            4.615,
+            2.64
           ],
           [
-            2.64,
-            3.77
-          ]
-        ],
-        "shaft_pt": 1.6,
-        "head_length_pt": 9.0,
-        "head_width_pt": 7.2
-      },
-      {
-        "role": "flow",
-        "color": "black",
-        "dash": false,
-        "points": [
-          [
-            5.7,
-            4.82
-          ],
-          [
-            6.19,
-            4.82
-          ]
-        ],
-        "shaft_pt": 1.6,
-        "head_length_pt": 9.0,
-        "head_width_pt": 7.2
-      },
-      {
-        "role": "flow",
-        "color": "black",
-        "dash": false,
-        "points": [
-          [
-            4.3,
-            5.7
-          ],
-          [
-            2.15,
-            5.7
-          ],
-          [
-            2.15,
-            6.05
-          ]
-        ],
-        "shaft_pt": 1.6,
-        "head_length_pt": 9.0,
-        "head_width_pt": 7.2
-      },
-      {
-        "role": "flow",
-        "color": "black",
-        "dash": false,
-        "points": [
-          [
-            4.3,
-            5.7
-          ],
-          [
-            6.45,
-            5.7
-          ],
-          [
-            6.45,
-            6.05
-          ]
-        ],
-        "shaft_pt": 1.6,
-        "head_length_pt": 9.0,
-        "head_width_pt": 7.2
-      },
-      {
-        "role": "legend",
-        "color": "black",
-        "dash": false,
-        "points": [
-          [
-            1.0,
-            6.77
-          ],
-          [
-            1.53,
-            6.77
+            5.42,
+            2.64
           ]
         ],
         "shaft_pt": 1.6,
@@ -552,12 +614,12 @@
         "dash": true,
         "points": [
           [
-            3.75,
-            6.77
+            4.47,
+            2.99
           ],
           [
-            4.28,
-            6.77
+            4.819999999999999,
+            2.99
           ]
         ],
         "shaft_pt": 1.6,
@@ -570,12 +632,298 @@
         "dash": false,
         "points": [
           [
-            6.35,
-            6.77
+            6.22,
+            2.99
           ],
           [
-            6.88,
-            6.77
+            6.569999999999999,
+            2.99
+          ]
+        ],
+        "shaft_pt": 1.6,
+        "head_length_pt": 9.0,
+        "head_width_pt": 7.2
+      },
+      {
+        "role": "record_checkpoints",
+        "color": "black",
+        "dash": false,
+        "points": [
+          [
+            0.5,
+            2.885
+          ],
+          [
+            0.14,
+            2.885
+          ],
+          [
+            0.14,
+            4.22
+          ],
+          [
+            0.5,
+            4.22
+          ]
+        ],
+        "shaft_pt": 1.6,
+        "head_length_pt": 9.0,
+        "head_width_pt": 7.2
+      },
+      {
+        "role": "request",
+        "color": "red",
+        "dash": false,
+        "points": [
+          [
+            5.245,
+            4.84
+          ],
+          [
+            5.245,
+            5.83
+          ]
+        ],
+        "shaft_pt": 1.6,
+        "head_length_pt": 9.0,
+        "head_width_pt": 7.2
+      },
+      {
+        "role": "request",
+        "color": "red",
+        "dash": false,
+        "points": [
+          [
+            7.335,
+            4.84
+          ],
+          [
+            7.335,
+            5.83
+          ]
+        ],
+        "shaft_pt": 1.6,
+        "head_length_pt": 9.0,
+        "head_width_pt": 7.2
+      },
+      {
+        "role": "search_hop",
+        "color": "red",
+        "dash": false,
+        "points": [
+          [
+            1.56,
+            6.18
+          ],
+          [
+            1.79,
+            6.18
+          ]
+        ],
+        "shaft_pt": 1.6,
+        "head_length_pt": 9.0,
+        "head_width_pt": 7.2
+      },
+      {
+        "role": "search_hop",
+        "color": "red",
+        "dash": false,
+        "points": [
+          [
+            2.87,
+            6.18
+          ],
+          [
+            3.11,
+            6.18
+          ]
+        ],
+        "shaft_pt": 1.6,
+        "head_length_pt": 9.0,
+        "head_width_pt": 7.2
+      },
+      {
+        "role": "search_hop",
+        "color": "red",
+        "dash": false,
+        "points": [
+          [
+            1.56,
+            6.58
+          ],
+          [
+            1.79,
+            6.58
+          ]
+        ],
+        "shaft_pt": 1.6,
+        "head_length_pt": 9.0,
+        "head_width_pt": 7.2
+      },
+      {
+        "role": "graph",
+        "color": "black",
+        "dash": false,
+        "points": [
+          [
+            4.615,
+            3.16
+          ],
+          [
+            4.615,
+            3.43
+          ],
+          [
+            4.07,
+            3.43
+          ],
+          [
+            4.07,
+            5.41
+          ],
+          [
+            2.225,
+            5.41
+          ],
+          [
+            2.225,
+            5.56
+          ]
+        ],
+        "shaft_pt": 1.6,
+        "head_length_pt": 9.0,
+        "head_width_pt": 7.2
+      },
+      {
+        "role": "search",
+        "color": "red",
+        "dash": false,
+        "points": [
+          [
+            7.335,
+            6.2
+          ],
+          [
+            7.335,
+            6.59
+          ],
+          [
+            4.3,
+            6.59
+          ],
+          [
+            4.3,
+            5.91
+          ],
+          [
+            3.94,
+            5.91
+          ]
+        ],
+        "shaft_pt": 1.6,
+        "head_length_pt": 9.0,
+        "head_width_pt": 7.2
+      },
+      {
+        "role": "restore_versions",
+        "color": "red",
+        "dash": false,
+        "points": [
+          [
+            1.76,
+            8.37
+          ],
+          [
+            2.49,
+            8.37
+          ]
+        ],
+        "shaft_pt": 1.6,
+        "head_length_pt": 9.0,
+        "head_width_pt": 7.2
+      },
+      {
+        "role": "filter_context",
+        "color": "red",
+        "dash": false,
+        "points": [
+          [
+            6.51,
+            8.37
+          ],
+          [
+            6.94,
+            8.37
+          ]
+        ],
+        "shaft_pt": 1.6,
+        "head_length_pt": 9.0,
+        "head_width_pt": 7.2
+      },
+      {
+        "role": "apply",
+        "color": "red",
+        "dash": false,
+        "points": [
+          [
+            2.08,
+            7.49
+          ],
+          [
+            2.275,
+            7.49
+          ],
+          [
+            2.275,
+            7.76
+          ]
+        ],
+        "shaft_pt": 1.6,
+        "head_length_pt": 9.0,
+        "head_width_pt": 7.2
+      },
+      {
+        "role": "apply",
+        "color": "red",
+        "dash": false,
+        "points": [
+          [
+            2.08,
+            7.49
+          ],
+          [
+            6.325,
+            7.49
+          ],
+          [
+            6.325,
+            7.76
+          ]
+        ],
+        "shaft_pt": 1.6,
+        "head_length_pt": 9.0,
+        "head_width_pt": 7.2
+      },
+      {
+        "role": "read_checkpoints",
+        "color": "black",
+        "dash": false,
+        "points": [
+          [
+            0.5,
+            4.95
+          ],
+          [
+            0.14,
+            4.95
+          ],
+          [
+            0.14,
+            8.37
+          ],
+          [
+            0.5,
+            8.37
           ]
         ],
         "shaft_pt": 1.6,
@@ -604,23 +952,23 @@
   "line_semantics": {
     "solid_black_arrow": "workflow",
     "dashed_black_arrow": "file dependency",
-    "solid_red_arrow": "tool-result reuse",
+    "solid_red_arrow": "reuse of observed values",
     "dashed_red_node": "selected effect or context to withdraw",
     "dashed_frame": "isolated residue audit",
     "solid_frame": "normal stage or live application",
     "empty_node": "absence symbol with a solid gray outline"
   },
   "paper_include_width_fraction": 1.0,
-  "primary_font_at_actual_paper_width_pt": 8.18,
-  "native_shapes": 79,
+  "primary_font_at_actual_paper_width_pt": 7.79,
+  "native_shapes": 153,
   "text_fit_issues": [],
   "bounds_issues": [],
   "canvas_inches": [
     8.6,
-    6.98
+    9.27
   ],
-  "font": "Times New Roman",
-  "preview_font": "Times New Roman",
+  "font": "Nimbus Roman No9 L",
+  "preview_font": "Nimbus Roman No9 L",
   "reference": {
     "paper": "Don't Let AI Agents YOLO Your Files: Information and Control in Agent-Native Filesystems",
     "venue": "SOSP 2026",
@@ -638,7 +986,7 @@
     "pale": "F3F7FC",
     "purple": "000000",
     "purpale": "F5F5F5",
-    "red": "8C0000",
+    "red": "B40000",
     "redpale": "FFEBEB",
     "green": "008000",
     "greenpale": "E6FFE6",
@@ -648,13 +996,13 @@
     "white": "FFFFFF"
   },
   "running_example": {
-    "name": "shared-eight-call-trajectory",
+    "name": "shared-eight-command-trajectory",
     "steps": {
       "E1": "inspect the baseline",
       "E2": "inspect the baseline",
       "E3": "write f1 and return report.json",
       "E4": "read f1 and overwrite f with f2",
-      "E5": "independently write g1 between affected calls",
+      "E5": "independently write g1 between affected commands",
       "E6": "read f2 and delete h",
       "E7": "reuse report.json and create p1 at that path",
       "E8": "read p1"
@@ -777,7 +1125,7 @@
     ]
   },
   "paper_width_inches": 3.35,
-  "body_font_at_paper_width_pt": 8.18,
-  "text_words": 54,
-  "text_characters": 250
+  "body_font_at_paper_width_pt": 7.79,
+  "text_words": 88,
+  "text_characters": 425
 }

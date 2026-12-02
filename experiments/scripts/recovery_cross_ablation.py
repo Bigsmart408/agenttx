@@ -3,7 +3,8 @@
 The original policy runs, including normal context rewind and state checks,
 finish before the context treatment is applied at the model handoff.  Stale
 arms restore only the original observations, retaining subsequent replay and
-the same neutral recovery notice.  Every arm uses full history formatting.
+the same neutral recovery notice. History formatting follows the registered
+per-variant configuration and defaults to full history.
 """
 from __future__ import annotations
 
@@ -21,6 +22,14 @@ VARIANTS = {
     'agenttx': ('causal', True),
 }
 NOTICE = 'Continue the original task from the current file state.'
+
+
+def context_for_variant(variant):
+    contexts = json.loads(os.environ.get('AGENTTX_CROSS_CONTEXTS', '{}'))
+    context = contexts.get(variant, 'full')
+    if context not in ('full', 'compact'):
+        raise ValueError('unsupported recovery context: ' + str(context))
+    return context
 
 
 def digest(value):
@@ -174,7 +183,7 @@ class Treatment:
             'docs_before', 'docs_after', 'derived_paths')}
         self.proof = dict(protocol='agenttx.recovery-cross-treatment/v2', variant=self.variant,
             policy=self.policy, restore_files=self.restore_files,
-            synchronize_context=self.synchronize, history_format='full',
+            synchronize_context=self.synchronize, history_format=context_for_variant(self.variant),
             injection_signature=signature, injection_signature_sha256=digest(signature),
             original_step_ids=sorted(original), rollback_ids=self.rollback_ids,
             selected_causal_ids=self.targets,
@@ -259,7 +268,7 @@ def install(variant, output, *, harness):
     from experiments.scripts import bench_official_tasks as bench
     from experiments.workloads import recovery_inject as injection
     from experiments.workloads import swe_bench_suite as swe
-    os.environ['AGENTTX_RECOVERY_CONTEXT'] = 'full'
+    os.environ['AGENTTX_RECOVERY_CONTEXT'] = context_for_variant(variant)
     file_protocol = os.environ.get('AGENTTX_CROSS_FILE_REPORT') == '1'
     treatment = (FileTreatment if file_protocol else Treatment)(variant, output)
     treatment.localize = bench._auto_localize_policy

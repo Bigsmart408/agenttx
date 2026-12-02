@@ -1,91 +1,78 @@
 \section{Introduction}
 
-Coding agents are increasingly used to automate software-engineering tasks
+LLM agents are increasingly used to automate software-engineering tasks
 through extended interactions with development
-environments~\cite{sweagent,openhands,autocoderover,hyperagent}. In these
-workflows, agents edit code and execute commands, using the resulting
-observations to decide how to proceed~\cite{react,toolformer}. Yet an
-incorrect edit or command can disrupt the task and cause subsequent actions
-to build on an erroneous result. Worse still, the effects of the mistake can
-persist even after it is recognized, leaving the agent to repair affected work
-before making further progress~\cite{agentrewind,planarian}. Rollback is
-therefore essential for removing these effects and restoring a valid state
-from which the agent can continue~\cite{try-osdi26,branchfs,crab}.
+environments~\cite{sweagent,openhands,autocoderover,hyperagent,swegym,autogen}. Filesystem state comprises the files and directories in the agent workspace, including their contents and metadata.
+Agent context is the sequence of messages supplied to the model at each step. Yet an
+incorrect edit or command disrupts the task when subsequent actions
+depend on its effects. Recognizing the mistake leaves its effects
+in place, requiring the agent to repair affected work
+before making further progress~\cite{agentrewind,planarian,reflexion}. Recovery removes these effects so the agent can continue from a valid
+state~\cite{try-osdi26,branchfs,crab}.
 
-To support rollback, existing systems stage effects or restore checkpoints.
-In particular, effect-staging systems isolate filesystem changes for later
-application or discard~\cite{try-osdi26,branchfs,cordon}. When selecting
-file effects to discard, the caller also has to identify dependent calls
-and observations to remove. By comparison, checkpoint/restore systems save state for later
-restoration~\cite{rollbacksurvey,dmtcp,waypoint,deltabox}. Building on
-these mechanisms, recent agent runtimes select checkpoint state from turn effects~\cite{crab}, restore
-consistent environment versions~\cite{planarian}, or recover aligned
-filesystem and agent-context checkpoints while retaining lessons~\cite{agentrewind}.
-In the 2025 Stack Overflow survey, 66\% of respondents ($n=31{,}476$)
-reported ``almost right, but not quite'' AI solutions~\cite{stackoverflow-survey-2025};
-45.1\% of merged requests in a study of 567 Claude Code-assisted pull
-requests underwent revision~\cite{watanabe-agentic-prs}.
-Users may want to roll back selected files while retaining other work,
-as reflected in file-level keep/undo controls~\cite{vscode-review-edits}.
-Existing rollback policies cannot meet this need: they typically revert
-the entire execution suffix to a checkpoint.
+Traditional tools (e.g., Git) can recover selected paths or an entire workspace, or undo individual commits~\cite{git-restore,git-revert,rollbacksurvey,wafl,btrfs}.
+When only a single path is recovered, dependent edits remain on other paths,
+and the agent context still contains results of the discarded file version.
+Recent agent runtimes extend recovery beyond repository contents.
+DeltaBox~\cite{deltabox} uses a common recovery point for filesystem and process
+state, while Crab~\cite{crab} selects checkpoint state from the OS effects of
+agent turns. Planarian~\cite{planarian} combines local recovery with compensation
+for supported remote effects. AgentRewind~\cite{agentrewind} coordinates
+recovery across filesystem and agent-context checkpoints and retains lessons
+from earlier attempts.
 
-Our motivational experiments (Section~\ref{sec:motivation}) show that
-the DeltaBox recovery scope discards 56.90\% of valid work on average across 400
-fixed trajectories, even with exact fault information. Moreover, dependent
-calls interleave with independent work in 86.8\% of 946 complete clean agent
-traces. These observations show that existing recovery policies discard
-substantial valid work. Our goal is to retain independent progress while
-undoing affected file changes and removing the associated tool results
-from agent context.
-To this end, we present \system, a causal recovery runtime for coding
-agents. The key idea is to \textbf{let dependencies among tool calls
-determine the recovery boundary across filesystem state and agent context}.
-Given the files to roll back, \system traces file dependencies and
-tool-result reuse from their changes to derive one rollback set.
-An isolated trial checks the expected file state and command/result residue
-before live recovery. The runtime restores affected file objects and
-removes the corresponding calls and results from agent context while preserving
-independent progress. Consequently, recovery can preserve independent calls
-within and across turns and combine earlier file versions with later valid
-updates, even when that combination never existed at a checkpoint.
+Even when checkpoints are cheap to create and use, recovery from an earlier
+checkpoint discards independent edits and results made afterward.
+In our motivation study (\S\ref{sec:motivation}), we find independent
+work between dependent commands in 86.8\% of 946 complete clean agent traces.
+In the microbenchmark, the best checkpoint method discards 54.02\% of valid
+work on average across 400 fixed trajectories, even with the faulty command identified.
 
-However, designing a filesystem that supports causal rollback poses three
-key challenges.
-1) Errors can propagate through both file accesses and reused tool results.
-\system combines these dependencies to select affected calls and checks
-the resulting rollback state before resuming execution.
-2) The desired file state may be absent from every checkpoint. To
-reconstruct it, \system restores selected object versions, metadata, and
-deletion state in OverlayFS while retaining independent updates.
-3) A single agent turn can contain both affected and independent calls.
-Accordingly, \system uses shared call identifiers to remove affected
-calls and results from the next model request while retaining independent
-pairs within the same turn.
 
-We implement \system on Linux OverlayFS and integrate it with SWE-agent
-and Codex. In controlled
-experiments on 400 workloads, with three
-repetitions per policy, \system removes all affected calls while retaining
-all independent work. Beyond these controlled workloads, \system reduces token consumption
-on real-world SWE-Bench Lite~\cite{swebench} and Terminal-Bench~\cite{tbench}
-tasks relative to DeltaBox by 17.55--23.45\% and 25.39--44.69\%,
-respectively, on matched successful task pairs across the two agents.
-On the same real tasks, the breakdown shows lower agent-execution and
-setup/replay time relative to DeltaBox.
+We present \system, a recovery runtime for LLM agents. Our key idea is \emph{causal recovery}, which only recovers the states that affect file system and agent context, thereby significantly accelerating task recovery. A later command can depend
+on an earlier one by reading a file it modified or by reusing a value it
+returned. Starting from the faulty command, \system follows these dependencies
+to identify the commands affected by the error. It recovers earlier versions
+of the files they changed and removes the corresponding commands and results
+from agent context. Independent edits and results survive, even when they
+occurred after the error and no single checkpoint captures the desired state.
+
+Causal recovery poses three challenges across the filesystem and agent context.
+(1) \emph{State tracer}. Filesystem events and command results arrive separately, and later writes replace versions needed for recovery.
+We use a shared command identifier to link file events, arguments, and results in the dependency graph.
+We save changed object versions incrementally in user-space checkpoints.
+(2) \emph{Selecting commands for recovery}. Starting from the latest write misses commands that read earlier versions.
+We start from every active command that modified the reported file after the reference checkpoint, or from the specified step.
+We follow file and context edges forward to identify the recovery set $S$.
+(3) \emph{State synchronization}. Whole-checkpoint recovery discards independent updates, while file-only recovery leaves stale command results in agent context.
+For each affected path group, we select compatible saved file versions. We use the same set $S$ to remove the corresponding command/result pairs from agent context, preserving the file updates and results of independent commands.
+
+We implement \system on Linux OverlayFS with Ext4 and XFS as backing
+filesystems, and integrate it with SWE-agent and Codex. Our evaluation
+covers 400 microbenchmark trajectories and 541 tasks from
+SWE-Bench Lite~\cite{swebench} and Terminal-Bench~\cite{tbench}.
+\system removes all affected commands and retains 100\% of independent work
+in the microbenchmarks. On matched successful real-world tasks, it reduces
+token consumption relative to the SOTA by 17.55--23.45\% on SWE-Bench Lite
+and 25.39--44.69\% on Terminal-Bench. Across one to 100 checkpoints,
+checkpoint creation takes 0.43--1.02\,ms. At 100 checkpoints,
+\system reduces workflow time by 24.3--25.5\% relative to OverlayFS
+across Ext4 and XFS, with 4\,KiB of additional checkpoint storage and
+approximately 7\,MiB of additional memory.
 
 This paper makes three contributions:
 \begin{itemize}
-  \item We quantify the valid work lost when recovery boundaries include
-        calls independent of an error, and show that dependent calls
-        commonly interleave with independent work in real agent traces
-        (Section~\ref{sec:motivation}).
-  \item We design and implement \system, which combines file dependencies
-        and tool-result reuse to select and validate rollback sets. The
-        selected set guides selective object restoration and updates
-        agent context, preserving independent calls within and across turns
-        (Section~\ref{sec:design}).
-  \item We evaluate recovery correctness, preserved work, runtime overhead,
-        and model cost on controlled and real-world workloads
-        (Section~\ref{sec:eval}).
+  \item We analyze LLM agent traces on SWE-Bench Lite and Terminal-Bench.
+        Independent work often intervenes between a command and another that
+        depends on it. Recovery from an earlier checkpoint can discard that
+        work and force the agent to repeat otherwise valid commands (\S\ref{sec:motivation}).
+  \item We propose selective causal recovery for files and agent context.
+        \system tracks file dependencies and values reused from command
+        results to identify affected commands, combine compatible file versions,
+        and synchronize agent context while retaining independent work
+        (\S\ref{sec:design}).
+  \item We implement \system on OverlayFS over Ext4 and XFS for SWE-agent
+        and Codex. It removes affected commands, preserves independent work,
+        and reduces token use and workflow time on real-world tasks, with low
+        checkpoint resource overhead on both backing filesystems (\S\ref{sec:eval}).
 \end{itemize}

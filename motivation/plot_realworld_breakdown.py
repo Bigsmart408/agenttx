@@ -19,9 +19,9 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from motivation.plot_motivation_four import CM, configure_style
+from motivation.plot_motivation_four import CM, configure_style, compact_top_legend
 from motivation.paper_labels import WORK_LABELS
-from motivation.paper_palette import BAR_PALETTE
+from motivation.plot_rq5_storage import RQ5_PALETTE
 
 TIME = ROOT / "review/realworld-overlapped-search-20261118/time-analysis.json"
 BASELINE = Path("/mnt/data/agenttx-runtime/results/rq2-turn-checkpoint-20261111-r2/comparison-monitor/baseline.json")
@@ -31,11 +31,16 @@ TRY_ANALYSIS = ROOT / "review/try-realworld-paper-20261118/analysis.json"
 COHORTS = ("swe_sweagent", "swe_codex", "tb_sweagent", "tb_codex")
 HEADINGS = ("SWE / SWE-agent", "SWE / Codex", "TB / SWE-agent", "TB / Codex")
 CONTROLS = ("turn_checkpoint", "temporal_checkpoint", "whole_branch_abort")
+EXECUTION_RED = RQ5_PALETTE["lancet"]
 STAGES = (
-    ("preparation_replay_s", "Setup / replay", BAR_PALETTE["purple"]),
-    ("agent_execution_s", "Agent execution", BAR_PALETTE["orange"]),
-    ("verification_s", "Verification", BAR_PALETTE["teal"]),
+    ("preparation_replay_s", "Setup / replay", "#151515"),
+    ("agent_execution_s", "Agent execution", EXECUTION_RED),
+    ("verification_s", "Verification", "#a6a6a6"),
 )
+
+
+def stage_style(field, color):
+    return dict(facecolor=color, edgecolor=color, linewidth=0)
 
 
 def analyze():
@@ -155,48 +160,57 @@ def analyze():
     return result
 
 
-@matplotlib.rc_context({"hatch.linewidth": .4})
+@matplotlib.rc_context({"hatch.linewidth": .5})
 def plot(data):
     configure_style()
-    plt.rcParams["hatch.linewidth"] = .4
-    fig, axes = plt.subplots(2, 2, figsize=(8.5*CM, 7.7*CM), dpi=300)
+    plt.rcParams["hatch.linewidth"] = .5
+    fig, axes = plt.subplots(2, 2, figsize=(8.5*CM, 7.2*CM), dpi=300)
     for index, (cohort, heading) in enumerate(zip(COHORTS, HEADINGS)):
         ax = axes.flat[index]
         maximum = 0.0
-        labels = []
+        ticks, labels = [], []
         controls = [p for p in (*CONTROLS, "root_only") if p in data["cohorts"][cohort]]
-        positions = list(reversed(range(len(controls))))
+        positions = [index * .82 for index in reversed(range(len(controls)))]
         for y, control in zip(positions, controls):
             comparison = data["cohorts"][cohort][control]
-            labels.append(f"{WORK_LABELS[control]}\n(n={comparison['n']})")
-            for side, offset, hatch in (("causal", .17, "///"), ("control", -.17, "")):
+            for side, offset in (("causal", .17), ("control", -.17)):
                 values = comparison["means"][side]
+                ticks.append(y+offset)
+                labels.append("Lancet" if side == "causal" else WORK_LABELS[control])
                 left = 0.0
-                for field, _, color in STAGES:
-                    ax.barh(y+offset, values[field], left=left, height=.28,
-                            color=color, edgecolor="#3f3f3f", linewidth=.25,
-                            hatch=hatch, zorder=3)
+                for stage_index, (field, _, color) in enumerate(STAGES):
+                    ax.barh(y+offset, values[field], left=left, height=.31,
+                            **stage_style(field, color), zorder=3)
                     left += values[field]
+                    if stage_index < len(STAGES) - 1 and values[field] > 0:
+                        ax.plot([left, left], [y+offset-.155, y+offset+.155],
+                                color="white", linewidth=.6,
+                                solid_capstyle="butt", zorder=4)
                 assert np.isclose(left, values["total_s"], rtol=0, atol=1e-5)
                 maximum = max(maximum, left)
-        ax.set_yticks(positions, labels, fontsize=6.5)
-        ax.set_ylim(-.5, len(controls)-.5)
+        ax.set_yticks(ticks, labels, fontsize=6.2)
+        ax.set_ylim(-.4, (len(controls)-1)*.82+.4)
         ax.set_xlim(0, maximum * 1.06)
         ax.xaxis.set_major_locator(MaxNLocator(nbins=3, steps=[1, 2, 2.5, 5, 10]))
-        ax.set_title(f"({chr(97+index)}) {heading}", fontsize=7.4, pad=5)
-        ax.tick_params(direction="in", top=True, right=True, length=2.2, pad=2, labelsize=6.5)
+        ax.set_title(f"({chr(97+index)}) {heading}", fontsize=7.2, pad=5)
+        ax.tick_params(direction="out", top=False, right=False, length=2.2, pad=2, labelsize=6.5)
         ax.tick_params(axis="y", length=0, pad=3)
-        ax.grid(axis="x", color="#dddddd", linewidth=.4)
+        if index % 2:
+            ax.tick_params(axis="y", labelleft=False)
+        ax.grid(False)
+        ax.grid(axis="x", color="#dddddd", linewidth=.4, linestyle=(0, (2, 2)))
+        for spine in ax.spines.values():
+            spine.set_color("#111111")
+            spine.set_linewidth(.55)
         ax.set_axisbelow(True)
-    handles = [Patch(facecolor=color, edgecolor="none", label=label) for _, label, color in STAGES]
-    handles.append(Patch(facecolor="white", edgecolor="#3f3f3f", linewidth=.4,
-                         hatch="///", label="Lancet"))
-    fig.legend(handles=handles, loc="upper center", bbox_to_anchor=(.54, 1.005),
-               ncol=2, fontsize=6.8, handlelength=1.25, handletextpad=.45,
-               columnspacing=1.4, labelspacing=.5, borderpad=.1)
+    handles = [Patch(**stage_style(field, color), label=label) for field, label, color in STAGES]
+    fig.legend(handles=handles, loc="upper center", bbox_to_anchor=(.5, .975),
+               ncol=3, fontsize=6.5, handlelength=1.2, handletextpad=.4,
+               columnspacing=1.1, borderpad=.1)
     fig.supxlabel("Mean workflow time (s)", fontsize=7.5, x=.56, y=.025)
-    fig.subplots_adjust(left=.16, right=.99, top=.82, bottom=.12,
-                        wspace=.65, hspace=.48)
+    fig.subplots_adjust(left=.16, right=.99, top=.82, bottom=.14,
+                        wspace=.25, hspace=.36)
+    compact_top_legend(fig)
     outputs = {}
     for suffix in ("pdf", "png"):
         path = ROOT / "motivation" / ("FIG-Realworld-Stage-Cost." + suffix)
@@ -207,8 +221,9 @@ def plot(data):
     plt.close(fig)
     (OUT / "figure-manifest.json").write_text(json.dumps(dict(
         outputs=outputs, group_by=["benchmark", "agent", "competitor"],
-        layout="Single column; 2 by 2; paired horizontal stacked bars; Lancet hatched.",
+        layout="Single column; 2 by 2; paired horizontal stacked bars with explicit method labels.",
         colors={key: color for key, _, color in STAGES},
+        execution_color=EXECUTION_RED,
         analysis_sha256=hashlib.sha256((OUT / "analysis.json").read_bytes()).hexdigest(),
     ), indent=2) + "\n")
 

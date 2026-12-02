@@ -8,7 +8,7 @@ from pathlib import Path
 
 from analyze_rq5_deltafs import digest, stats
 from analyze_rq5_backing_filesystems import growth
-from bench_rq5_try import COMMIT, FILESYSTEMS, DEPTHS
+from bench_rq5_try import COMMIT, FILESYSTEMS
 
 
 def summarize(root):
@@ -16,7 +16,13 @@ def summarize(root):
     complete = json.loads((root/'complete.json').read_text())
     paths = sorted((root/'sessions').glob('*.json'))
     rows = [json.loads(path.read_text()) for path in paths]
-    assert len(rows) == len(manifest['plan']) == complete['passed'] == 302
+    protocol = manifest['protocol']
+    depths = tuple(protocol['depths'])
+    io_count = 0 if protocol.get('checkpoint_only', False) else len(FILESYSTEMS)
+    expected = (len(FILESYSTEMS) + (1+protocol['checkpoint_repeats'])*(io_count
+        + len(FILESYSTEMS)*len(depths))
+        + (1+protocol['resource_pairs'])*2*len(FILESYSTEMS)*len(depths))
+    assert len(rows) == len(manifest['plan']) == complete['passed'] == expected
     assert complete['failed'] == complete['model_calls'] == 0
     assert complete['all_source_hashes_unchanged']
     assert manifest['artifact']['commit'] == COMMIT
@@ -58,25 +64,32 @@ def summarize(root):
                 assert row[when]['backing']['storage_method'] == 'FIEMAP physical union + non-data blocks'
                 assert row[when]['memory']['accounted_bytes'] == sum(row[when]['memory']['stat'][key] for key in ('anon','file','kernel'))
     measured = [row for row in rows if row['phase']=='measure']
-    assert len(measured) == complete['measured'] == 280
+    io_measured = io_count*protocol['io_repeats']
+    checkpoint_measured = len(FILESYSTEMS)*len(depths)*protocol['checkpoint_repeats']
+    resource_sessions = 2*len(FILESYSTEMS)*len(depths)*protocol['resource_pairs']
+    assert len(measured) == complete['measured'] == io_measured+checkpoint_measured+resource_sessions
     result = dict(io={},filesystems={},counts=dict(verified=len(rows),measured=len(measured),
-        io_measured=40,checkpoint_measured=120,resource_sessions=120,resource_pairs=60,failed=0,model_calls=0),
+        io_measured=io_measured,checkpoint_measured=checkpoint_measured,
+        resource_sessions=resource_sessions,resource_pairs=resource_sessions//2,failed=0,model_calls=0),
         kernel=manifest['kernel'],artifact=manifest['artifact'],protocol=manifest['protocol'],
         backing=manifest['backing'],sources={str(p):digest(p) for p in [root/'manifest.json',root/'complete.json',*paths]},
         bootstrap='10000 independent session/pair resamples; 95% percentile intervals; average five edits within each session first.')
     for fs in FILESYSTEMS:
         selected = [row for row in measured if row['filesystem']==fs]
         io = [row for row in selected if row['kind']=='io']
-        assert len(io) == 20 and {row['repeat'] for row in io} == set(range(20))
+        assert len(io) == (20 if io_count else 0)
+        if io:
+            assert {row['repeat'] for row in io} == set(range(20))
         metrics = dict(edit_ms=('edit_ns',1e6),edit_synced_ms=('edit_synced_ns',1e6),
             edit_write_kib=('edit_write_bytes',1024),checkpoint_write_kib=('snapshot_write_bytes',1024),
             total_write_kib=('total_write_bytes',1024))
         key = 'xfs-reflink' if fs=='xfs' else fs
-        result['io'][key] = {'try': {'1024': {
+        if io:
+            result['io'][key] = {'try': {'1024': {
             metric:stats([sum(p[field] for p in row['writes'])/5/divisor for row in io])
             for metric,(field,divisor) in metrics.items()}}}
         output = dict(latency={'try': {}},resources={'try': {}})
-        for depth in DEPTHS:
+        for depth in depths:
             group = [row for row in selected if row['kind']=='checkpoint' and row['depth']==depth]
             assert len(group)==20 and {row['repeat'] for row in group}==set(range(20))
             output['latency']['try'][str(depth)] = dict(
@@ -87,7 +100,7 @@ def summarize(root):
             group = [row for row in selected if row['kind']=='resources' and row['depth']==depth]
             assert len(group)==20
             pairs=[]
-            for repeat in range(10):
+            for repeat in range(protocol['resource_pairs']):
                 pair={row['snapshots_enabled']:row for row in group if row['repeat']==repeat}
                 assert set(pair)=={False,True}
                 pairs.append(pair)
@@ -108,8 +121,8 @@ def main():
     (args.output/'summary.json').write_text(json.dumps(result,indent=2)+'\n')
     print(json.dumps(result['counts'],indent=2))
     for fs in FILESYSTEMS:
-        print(fs,'checkpoint ms:',{d:round(result['filesystems'][fs]['latency']['try'][d]['snapshot_ms']['mean'],3) for d in ('1','10','30')})
-        print(fs,'30 checkpoints:',json.dumps(result['filesystems'][fs]['resources']['try']['30']))
+        depths = result['protocol']['depths']
+        print(fs,'checkpoint ms:',{str(d):round(result['filesystems'][fs]['latency']['try'][str(d)]['snapshot_ms']['mean'],3) for d in depths})
 
 
 if __name__=='__main__':
