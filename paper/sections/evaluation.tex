@@ -4,64 +4,35 @@
 Our evaluation aims to answer the following questions:
 \begin{itemize}[leftmargin=0.9em,labelsep=0.35em]
   \raggedright
-  \item Can \system retain work in microbenchmarks?~(\S\ref{sec:eval-causal})
-  \item Can \system reduce token use and workflow time on real-world tasks with SWE-agent and Codex?~(\S\ref{sec:eval-agent})
-  \item Do workflow stages contribute to time savings across the two real-world benchmarks?~(\S\ref{sec:eval-time-breakdown})
-  \item Do rollback components contribute to task success and token savings across agents and benchmarks?~(\S\ref{sec:eval-rollback-components})
+  \item Does rollback preserve independent work?~(\S\ref{sec:eval-causal})
+  \item Does \system save tokens and workflow time?~(\S\ref{sec:eval-agent})
+  \item Which workflow stages save time?~(\S\ref{sec:eval-time-breakdown})
+  \item How do rollback components affect outcomes?~(\S\ref{sec:eval-rollback-components})
+  \item Is graph memory low without checkpoints?~(\S\ref{sec:eval-tracer-memory})
   \item Can \system keep filesystem overhead low?~(\S\ref{sec:eval-file-commit})
 \end{itemize}
-
-% Queue Figure 9 before its discussion to place it on the preceding page.
-\begin{figure*}[t]
-  \centering
-  \includegraphics[width=\linewidth]{FIG-Realworld-Cost-Savings.pdf}
-  \caption{\textbf{Token consumption and workflow time on matched successful tasks.}
-  \small\emph{Total tokens (a--d) and mean workflow time (e--h), paired
-  as in \S\ref{sec:eval-setup}; labels show percentage savings.
-  Axis scales vary by benchmark and agent.
-  Successful pair counts against Crab/DeltaBox/BranchFS/\trycmd:
-  (a,e) 265/278/239/185; (b,f) 277/284/277/226;
-  (c,g) 171/175/177/181; (d,h) 191/197/200/201.}}
-  \label{fig:realworld-cost-savings}
-\end{figure*}
 
 \subsection{Experimental Setup}
 \label{sec:eval-setup}
 
 \paragraph{Testbed.}
-We run the experiments on a server with two 32-core Intel Xeon Gold 6530
+We use a server with two 32-core Intel Xeon Gold 6530
 CPUs and 128\,GiB DRAM, running Ubuntu 24.04 with Linux kernel
 6.8.0-147. Recovery workloads execute in containers using OverlayFS over
-Ext4, with \texttt{strace} recording file accesses during tool execution.
+Ext4, with \texttt{strace} recording file accesses during command execution.
 
 \paragraph{Competitors.}
-We compare \system with Crab, DeltaBox, BranchFS, and \trycmd, implementing their
-Table~\ref{tab:granularity} recovery scopes on the common OverlayFS runtime
+We compare \system with Crab, DeltaBox, BranchFS, and \trycmd, modeling the rollback scopes in
+Table~\ref{tab:granularity} on the common OverlayFS runtime
 as in \S\ref{sec:motivation-observations}.
 For storage overhead, we compare \system with OverlayFS, \trycmd,
 DeltaBox~\cite{deltabox}, and BranchFS~\cite{branchfs} on Ext4 and XFS, using the native filesystem
 as the direct-update reference.
 
 \paragraph{Methodology.}
-Scripts execute the fixed command trajectories, repeating each case three
-times. Real-world experiments use SWE-agent and Codex on
-SWE-Bench Lite~\cite{swebench} and Terminal-Bench~\cite{tbench}.
-Both agents use GPT-6 Luna with maximum reasoning effort.
-In both the microbenchmarks and real-world experiments, the shared runtime
-saves a checkpoint before every command in the recorded execution.
-
-\paragraph{Cost accounting.}
-For real-world and component comparisons, we pair runs of the same task
-that succeed under both \system and the compared method and have complete
-cost records; SWE \trycmd pairs use task-test success. Paired runs share
-the task, image, model, fault seed, recovery contract, and budgets.
-Matched task sets differ between methods, so \system token totals can
-vary across comparisons. We pool infrastructure variants for Crab and
-\trycmd. Token totals use API-reported usage across replay and all recorded
-attempts. For token cost $C$, we calculate savings as
-$100(1-\sum C_{\mathrm{Lancet}}/\sum C_{\mathrm{control}})$.
-Positive savings indicate a lower aggregate cost for \system on the
-matched task set.
+We repeat each fixed microbenchmark trajectory three times. On real-world tasks,
+we measure task success, token consumption, and workflow time (\S\ref{sec:eval-agent}).
+In both settings, the shared runtime saves a checkpoint immediately before executing each recorded command.
 
 \subsection{Microbenchmarks}
 \label{sec:eval-causal}
@@ -78,10 +49,22 @@ In Figure~\ref{fig:system-micro-recovery}(a, d), trajectory length increases
 from 16 to 160 commands while four commands remain affected. \system withdraws
 four commands at every length and retains all independent work. At 160 commands,
 Crab, DeltaBox, and BranchFS withdraw 60.8, 120, and 160 commands, respectively.
-Their rollback scopes include more independent work as trajectories grow,
-even though the affected set stays fixed. Over all 400 trajectories,
+As trajectories grow, their scopes include more independent work despite the fixed affected set. Across 400 trajectories,
 \system retains 100\% of independent work, compared with 45.98\%,
-43.02\%, and 0\% for Crab, DeltaBox, and BranchFS, respectively, in this suite.
+43.02\%, and 0\% for Crab, DeltaBox, and BranchFS, respectively.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\linewidth]{FIG-Realworld-Cost-Savings.pdf}
+  \caption{\textbf{Token consumption and workflow time on matched successful tasks.}
+  \small\emph{Total tokens (a--d) and mean workflow time (e--h), paired
+  as in \S\ref{sec:eval-agent}; labels show percentage savings.
+  Axis scales vary by benchmark and agent.
+  Successful pair counts against Crab/DeltaBox/BranchFS/\trycmd:
+  (a,e) 265/278/239/185; (b,f) 277/284/277/226;
+  (c,g) 171/175/177/181; (d,h) 191/197/200/201.}}
+  \label{fig:realworld-cost-savings}
+\end{figure*}
 
 \paragraph{Fault position.}
 Figure~\ref{fig:system-micro-recovery}(b, e) fixes trajectory length at
@@ -90,9 +73,9 @@ DeltaBox withdraws fewer commands, from 144 to 17, as the remaining suffix
 becomes shorter, whereas \system continues to withdraw four affected
 commands and retains all independent commands. BranchFS withdraws all 160 commands
 at both positions, while Crab withdraws all commands in the affected turns.
-Early errors therefore cause suffix rollback to discard more subsequent
-independent work; dependencies determine the rollback set for \system
-at every tested position.
+Rollback to an earlier checkpoint therefore discards more subsequent
+independent work; dependencies determine the recovery set for \system
+regardless of the tested fault position.
 
 \paragraph{Dependency fraction.}
 Figure~\ref{fig:system-micro-recovery}(c, f) fixes trajectory length at
@@ -102,93 +85,98 @@ while DeltaBox continues to withdraw 120. \system retains all independent
 commands throughout. \trycmd withdraws only one command even as the affected
 set grows, leaving dependent effects active. Across all 1,200 runs per
 method, \system, Crab, DeltaBox, and BranchFS remove all affected commands;
-\trycmd removes 15.78\% on average and completes recovery in 30 runs
+\trycmd removes 15.78\% on average and removes all affected commands in 30 runs
 (2.5\%), all without dependent commands.
 
 \subsection{Real-World Evaluation}
 \label{sec:eval-agent}
 
 \paragraph{Workloads and setup.}
-We evaluate all 300 SWE-Bench Lite tasks~\cite{swebench} and 241
-Terminal-Bench tasks~\cite{tbench} with SWE-agent and Codex. Each run
-executes a scripted fault prefix in which an erroneous file write
-propagates to a derived file and causes a subsequent check to fail,
-recording the failure message in agent context. Independent notes precede
-and follow the faulty command, and each prefix command occupies its own turn.
-A recovery policy then runs,
-discarded notes are regenerated, and the agent continues the original
-task. As in \S\ref{sec:lancet-overview}, \system receives only the paths
-of the files to restore and uses its dependency graph to select affected
-commands, while the competing rollback policies receive the exact faulty
-step; Crab also receives the affected-turn set. We use the
-successful-pair rule in \S\ref{sec:eval-setup};
-SWE-Bench Lite has one attempt, while matched Terminal-Bench runs have
-1--4 attempts with costs summed across attempts.
+We run SWE-agent and Codex with GPT-6 Luna at maximum reasoning effort on
+300 SWE-Bench Lite tasks~\cite{swebench} and 241 Terminal-Bench tasks~\cite{tbench}.
+Before each task, the agent executes a fixed sequence of commands, one per turn.
+A faulty command writes an incorrect value. A later command reads that value
+and writes a derived file. A check then fails and leaves its result in agent context.
+The agent writes two independent notes, one before the faulty command and one after it.
+For rollback, \system receives only the affected file paths. The baselines
+receive the faulty step, and Crab also receives the affected turns.
+After rollback, the agent resumes the task.
+
+\paragraph{Cost accounting.}
+For cost and component comparisons, we pair successful runs with complete
+cost records under the same task, image, model, fault seed, recovery contract,
+and budgets. For SWE-Bench Lite, \trycmd success is determined by the task tests.
+We pool infrastructure variants for Crab and \trycmd.
+For each baseline, token savings are $100(1-\sum C_{\mathrm{Lancet}}/\sum C_{\mathrm{baseline}})$
+over its matched tasks, where $C$ counts API-reported tokens across replay
+and all attempts (one on SWE-Bench Lite and 1--4 on matched Terminal-Bench runs).
 
 \input{tables/realworld-success}
 
 \paragraph{Task outcomes.}
-Table~\ref{tab:swe-full-results} shows that \system completes 285 and
-288 of 300 SWE-Bench Lite tasks with SWE-agent and Codex, respectively,
-and 208 and 223 of 241 Terminal-Bench tasks. On SWE-Bench Lite, these
-counts exceed Crab by 13 and four tasks and \trycmd by 98 and 59 tasks.
-On Terminal-Bench, \system completes 20 and 17 more tasks than Crab and
-six and three more than \trycmd. DeltaBox leads on SWE-Bench Lite by
-three and two tasks, while BranchFS completes one additional task and four additional tasks
-on Terminal-Bench with SWE-agent and Codex, respectively.
-These outcomes show that the preserved file updates and results
-remain usable for task continuation after affected work is removed.
-The cost comparisons below quantify the benefit of retaining these
-independent edits and results.
+With SWE-agent and Codex, \system completes 285 and 288 of 300 tasks on
+SWE-Bench Lite and 208 and 223 of 241 tasks on Terminal-Bench
+(Table~\ref{tab:swe-full-results}). On SWE-Bench Lite, \system completes
+13 more tasks than Crab with SWE-agent and four more with Codex.
+Its leads over \trycmd are 98 and 59 tasks, respectively. On Terminal-Bench,
+\system completes 20 and 17 more tasks than Crab and six and three more
+than \trycmd.
+
+DeltaBox completes three more SWE-Bench Lite tasks than \system with
+SWE-agent and two more with Codex. On Terminal-Bench, BranchFS completes
+one more task with SWE-agent and four more with Codex. For each baseline,
+we compare costs on tasks that both methods complete. Across all 16
+comparisons, \system uses fewer tokens in total and takes less time per
+task on average (Figure~\ref{fig:realworld-cost-savings}).
 
 \paragraph{Token consumption.}
-Figure~\ref{fig:realworld-cost-savings}(a--d) shows lower token totals
-for \system in all 16 matched comparisons. Against DeltaBox, \system
-saves 17.55\% and 23.45\% on SWE-Bench Lite with SWE-agent and Codex,
-and 44.69\% and 25.39\% on Terminal-Bench. The Terminal-Bench result
-with SWE-agent is the largest DeltaBox gap: \system uses 36.18 million
-tokens, compared with 65.43 million for DeltaBox. Savings against Crab
-range from 12.54\% to 27.36\%, and those against BranchFS range from
-21.90\% to 35.91\%. Against \trycmd, the two SWE-Bench Lite comparisons
-save 52.70\% and 52.12\%; the Terminal-Bench comparisons save 19.41\%
-and 13.23\% for SWE-agent and Codex.
-The recovery scopes explain two sources of savings. Relative to coarse
-rollback, the dependency closure preserves independent edits and command
-results that the agent can reuse during continuation. Beyond the effects
-withdrawn by \trycmd, it also withdraws dependent commands and their
-results, removing residual fault effects from the state supplied
-to the agent.
+Against DeltaBox, \system saves 17.55\% and 23.45\% of tokens on SWE-Bench
+Lite with SWE-agent and Codex, respectively, and 44.69\% and 25.39\% on
+Terminal-Bench (Figure~\ref{fig:realworld-cost-savings}(a--d)). On the 175 Terminal-Bench tasks both methods complete with SWE-agent,
+\system uses 36.18 million tokens and DeltaBox uses 65.43 million.
+Across the four settings, savings range from 12.54\% to 27.36\% against
+Crab and from 21.90\% to 35.91\% against BranchFS across matched successful tasks.
+
+The checkpoint before the faulty write contains the first note.
+Rollback to that checkpoint discards the second note, so the agent spends tokens
+writing that note again. \system keeps both notes,
+removes the derived file, and removes the failed check and its result
+from agent context. With \trycmd, the effects of dependent commands can
+survive rollback. Compared with \trycmd, \system saves 52.70\% of tokens
+with SWE-agent and 52.12\% with Codex on SWE-Bench Lite. On Terminal-Bench,
+savings are 19.41\% and 13.23\%.
 
 \paragraph{Workflow time.}
-Figure~\ref{fig:realworld-cost-savings}(e--h) shows lower mean workflow
-time for \system in all 16 comparisons. Against DeltaBox, mean time
-falls by 14.85\% and 13.97\% on SWE-Bench Lite with SWE-agent and Codex,
-and by 16.46\% and 10.05\% on Terminal-Bench. On Terminal-Bench with
-SWE-agent, this reduction is from 870.70\,s to 727.40\,s. The savings
-range from 0.66\% to 34.83\% against Crab, from 11.35\% to 45.93\%
-against BranchFS, and from 6.92\% to 54.77\% against \trycmd. The
-largest reduction occurs on SWE-Bench Lite with SWE-agent, where mean
-time falls from 304.03\,s with \trycmd to 137.51\,s with \system on
-the same successful task pairs.
-Time savings also depend on tool execution, setup/replay, and final
-verification, so they need not match the token reductions. The stage
-breakdown in \S\ref{sec:eval-time-breakdown} identifies where preserving
-progress reduces elapsed time.
+Against DeltaBox, mean workflow time falls by 14.85\% and 13.97\% on
+SWE-Bench Lite with SWE-agent and Codex, and by 16.46\% and 10.05\%
+on Terminal-Bench (Figure~\ref{fig:realworld-cost-savings}(e--h)).
+On those 175 Terminal-Bench tasks, SWE-agent uses 44.69\% fewer tokens,
+while mean workflow time falls from 870.70\,s to 727.40\,s. This time
+includes command execution and final verification.
+
+Across both benchmarks and agents, time savings range from 0.66\% to
+34.83\% against Crab, from 11.35\% to 45.93\% against BranchFS, and
+from 6.92\% to 54.77\% against \trycmd. The largest percentage reduction
+occurs with SWE-agent on SWE-Bench Lite. Across all 300 tasks, \system
+completes 98 more than \trycmd. On the 185 tasks both complete, mean
+workflow time falls from 304.03\,s with \trycmd to 137.51\,s with \system.
+Most of this time saving occurs during agent execution as the task continues
+(\S\ref{sec:eval-time-breakdown}).
 
 \subsection{Breakdown}
 \label{sec:eval-breakdown}
 
-We break down workflow time by execution stage and compare task success
-and token costs under filesystem-only, context-only, and synchronized
-rollback.
+We examine workflow stages, rollback variants, and tracer memory growth as commands accumulate.
 
 \subsubsection{Time Breakdown}
 \label{sec:eval-time-breakdown}
 
-Figure~\ref{fig:runtime-stage-cost} breaks down workflow time into three
-stages: agent execution, final verification,
-and setup/replay. Agent execution includes model calls and tool use;
-final verification measures task grading with the benchmark verifier.
+We next examine which workflow stages contribute to the time savings.
+For both agents, setup/replay contributes about $2/3$ of the total time
+saved over DeltaBox on SWE-Bench Lite. On Terminal-Bench, agent execution
+contributes about $4/5$ (Figure~\ref{fig:runtime-stage-cost}).
+Agent execution covers model calls and commands. Final verification measures
+the time taken by the benchmark to check the completed task.
 
 \begin{figure}[t]
   \centering
@@ -201,22 +189,77 @@ final verification measures task grading with the benchmark verifier.
   \label{fig:runtime-stage-cost}
 \end{figure}
 
-% Queue later figures early to keep Figure 13 alongside the overhead analysis.
+% Queue figures in the order of the corresponding analyses.
 \begin{figure}[t]
   \centering
   \includegraphics[width=\linewidth]{FIG-Recovery-Ablation.pdf}
-  \caption{\textbf{Rollback component effects.}
+  \caption{\textbf{Effects of rollback on task outcomes.}
   (a) Success over 300 SWE/241 TB tasks per agent (synchronized:
   Table~\ref{tab:swe-full-results}). (b, c) Time/token savings vs.
-  context-only (Ctx) and filesystem-only (FS).
+  context-only (Ctx) and file-only (FS).
   Successful pairs (Ctx/FS), top to bottom: 98/264, 30/285, 0/171, 6/203
-  (\S\ref{sec:eval-setup}). N/A: zero pairs.}
+  (\S\ref{sec:eval-agent}). N/A: zero pairs.}
   \label{fig:recovery-ablation}
+\end{figure}
+
+\paragraph{Agent execution.}
+Agent execution accounts for 74.6--92.3\% of mean workflow time with
+\system (Figure~\ref{fig:runtime-stage-cost}(a--d)). On SWE-Bench Lite,
+mean agent execution time with SWE-agent falls from 165.13\,s with
+DeltaBox to 155.18\,s with \system. With Codex it falls from 169.56
+to 159.60\,s. On Terminal-Bench, execution time falls from 781.14 to
+668.21\,s with SWE-agent and from 650.49 to 585.63\,s with Codex.
+These reductions of 14.46\% and 9.97\% account for 78.8\% and
+85.4\% of the total time saved over DeltaBox on Terminal-Bench. With SWE-agent, setup/replay saves about 24\,s per task over DeltaBox on
+each benchmark. During agent execution, the saving grows from about
+10\,s on SWE-Bench Lite to 113\,s on Terminal-Bench. At this stage
+the agent can reuse independent file updates and command results.
+Compared with \trycmd, agent execution time falls by 33.51--63.32\% on
+SWE-Bench Lite and by 13.79--25.37\% on Terminal-Bench for the two agents.
+
+\paragraph{Setup and replay.}
+Figure~\ref{fig:runtime-stage-cost}(a, b) shows that setup/replay falls
+from 56.35 to 32.91\,s with SWE-agent and from 36.46 to 17.07\,s with
+Codex on SWE-Bench Lite, relative to DeltaBox. The reductions of
+41.59\% and 53.18\% contribute 70.2\% and 66.3\% of the total time
+savings. On Terminal-Bench (Figure~\ref{fig:runtime-stage-cost}(c, d)),
+this stage falls from 38.57 to 14.81\,s and from 31.76 to 17.73\,s,
+saving 61.62\% and 44.16\% with the two agents. Setup/replay also falls
+by 43.82--68.00\% relative to BranchFS across the four settings.
+Compared with \trycmd, \system spends 3.78--10.88\,s more on setup/replay
+per task across the four settings. In those same comparisons, it saves
+73.39--222.06\,s during agent execution. On the 185 SWE-Bench Lite tasks both methods complete with SWE-agent,
+\trycmd saves 10.88\,s in setup/replay, but agent execution takes
+177.13\,s less with \system (\S\ref{sec:eval-agent}).
+
+
+
+\subsubsection{Rollback Component Breakdown}
+\label{sec:eval-rollback-components}
+
+We compare synchronized, context-only, and file-only rollback across all 300 SWE and 241 TB tasks.
+Figure~\ref{fig:recovery-ablation}(a) combines the synchronized task success counts from Table~\ref{tab:swe-full-results} with the two ablation results. Context-only comparisons and Codex results use the original
+ablation runs. Each cost comparison matches runs within its experiment,
+with the same fault prefix, file report, and checkpoint settings.
+
+\paragraph{Context-only rollback lowers task success.}
+On SWE-Bench Lite, agents using synchronized rollback complete 95.0\% of tasks
+with SWE-agent and 96.0\% with Codex, compared with 35.3\% and 10.0\%
+for context-only rollback. On Terminal-Bench, the corresponding task
+success rates are 86.3\% versus 0\% and 92.5\% versus 2.9\%, respectively
+(Figure~\ref{fig:recovery-ablation}(a)). After context-only rollback, later commands can still read faulty file versions even though the context no longer records how they arose. Synchronized rollback removes those changes before the agent resumes.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{FIG-State-Tracer-Memory.pdf}
+\caption{\textbf{State tracer memory by command count.} (a) Growth over
+each empty session. (b) Total process RSS.}
+\label{fig:tracer-memory}
 \end{figure}
 
 \begin{figure}[t]
   \centering
-  \includegraphics[width=\linewidth]{FIG-RQ5-Partial-Updates.pdf}
+  \includegraphics[width=\linewidth,trim=0 7bp 0 0,clip]{FIG-RQ5-Partial-Updates.pdf}
   \caption{\textbf{Partial-update costs.}
   (a) Write I/O; (b) synced edit latency. Bars show means; (a) uses a logarithmic axis.}
   \label{fig:rq5-partial-updates}
@@ -228,153 +271,97 @@ final verification measures task grading with the benchmark verifier.
   \caption{\textbf{Checkpoint and resource costs.}
   Mean checkpoint latency, workflow time, extra storage, and extra memory
   on Ext4 (a--d) and XFS (e--h); latency and time use log scales.
-  Red crosses mark incomplete \trycmd measurements at 50/100 checkpoints;
+  Black crosses mark incomplete \trycmd measurements at 50/100 checkpoints;
   its high-depth test fails at checkpoint 52.}
   \label{fig:rq5-storage}
 \end{figure*}
 
-\paragraph{Agent execution.}
-Figure~\ref{fig:runtime-stage-cost}(a--d) shows that agent execution
-accounts for 74.6--92.3\% of \system workflow time. On SWE-Bench Lite,
-execution falls from 165.13 to 155.18\,s with SWE-agent and from 169.56
-to 159.60\,s with Codex, relative to DeltaBox. On Terminal-Bench, the
-reductions are larger: from 781.14 to 668.21\,s with SWE-agent and from
-650.49 to 585.63\,s with Codex, saving 14.46\% and 9.97\%, respectively.
-These reductions contribute 78.8\% and 85.4\% of the total time saved
-over DeltaBox. Against \trycmd, execution savings range from
-33.51\% to 63.32\% on SWE-Bench Lite and from 13.79\% to 25.37\% on
-Terminal-Bench. On Terminal-Bench, most of the time benefit therefore
-appears during agent continuation. Retaining independent file updates and
-results gives the agent reusable progress after recovery, reducing
-the work that coarse rollback would require it to reconstruct from
-earlier checkpoints.
-
-\paragraph{Setup and replay.}
-Figure~\ref{fig:runtime-stage-cost}(a, b) shows that setup/replay falls
-from 56.35 to 32.91\,s with SWE-agent and from 36.46 to 17.07\,s with
-Codex on SWE-Bench Lite, relative to DeltaBox. The reductions of
-41.59\% and 53.18\% contribute 70.2\% and 66.3\% of the total time
-savings. On Terminal-Bench (Figure~\ref{fig:runtime-stage-cost}(c, d)),
-this stage falls from 38.58 to 14.81\,s and from 31.76 to 17.73\,s,
-saving 61.62\% and 44.16\% with the two agents. Setup/replay also falls
-by 43.82--68.00\% relative to BranchFS across the four settings.
-Against \trycmd, setup/replay adds 3.78--10.88\,s and agent execution
-saves 73.39--222.06\,s over the same comparison populations.
-On SWE-Bench Lite, preserving independent state reduces setup/replay
-relative to DeltaBox, while extra work relative to
-\trycmd is offset by lower subsequent execution costs.
-
-\paragraph{Final verification.}
-Figure~\ref{fig:runtime-stage-cost}(a, b) shows that final verification
-takes 2.50--3.63\,s with \system on SWE-Bench Lite, with differences
-of at most 0.31\,s from the compared methods. On Terminal-Bench with
-SWE-agent (Figure~\ref{fig:runtime-stage-cost}(c)), verification falls
-from 50.98 to 44.39\,s relative to DeltaBox and from 96.05 to 45.79\,s
-relative to BranchFS, contributing 4.6\% and 20.5\% of the respective
-total time savings. With Codex (Figure~\ref{fig:runtime-stage-cost}(d)),
-verification rises from 72.95 to 75.91\,s relative to DeltaBox; agent
-execution and setup/replay save 64.85\,s and 14.02\,s, respectively,
-on the same matched tasks.
-For TB/Codex, savings during agent execution and setup/replay
-outweigh the increase in final verification time.
-
-\subsubsection{Rollback Component Breakdown}
-\label{sec:eval-rollback-components}
-
-We compare synchronized rollback with context-only and filesystem-only
-rollback. Figure~\ref{fig:recovery-ablation}(a) reuses synchronized
-success counts from Table~\ref{tab:swe-full-results} and reports
-single-component results from the ablation experiments, using all 300 SWE
-and 241 TB tasks as the denominators. Context-only comparisons and Codex results use the original
-ablation runs. Each cost comparison matches runs within its experiment,
-with the same fault prefix, file report, and checkpoint settings.
-
-\paragraph{Context-only rollback lowers success.}
-On SWE-Bench Lite, synchronized rollback succeeds on 95.0\% of tasks
-with SWE-agent and 96.0\% with Codex, compared with 35.3\% and 10.0\%
-for context-only rollback. On Terminal-Bench, the corresponding recovery
-success rates are 86.3\% versus 0\% and 92.5\% versus 2.9\%, respectively
-(Figure~\ref{fig:recovery-ablation}(a)). Without filesystem rollback,
-fault-derived file effects remain available to subsequent commands,
-even though the context no longer records how they arose. Removing the
-results alone therefore leaves a path for the fault to affect
-continued execution. Filesystem restoration closes this path by removing
-the selected mutations before the agent resumes.
-
-\paragraph{Filesystem-only rollback increases token use.}
-Filesystem-only rollback retains earlier results in the agent
-context, including results of effects that the rollback removed.
-Compared with filesystem-only rollback, synchronized rollback saves
+\paragraph{File-only rollback increases token use.}
+File-only rollback retains earlier results in the agent
+context, including results from commands whose file changes were undone.
+Compared with file-only rollback, synchronized rollback saves
 56.6\% and 64.8\% of tokens on SWE-Bench Lite with SWE-agent and Codex,
 and 41.53\% and 37.71\% on Terminal-Bench, respectively
 (Figure~\ref{fig:recovery-ablation}(c)). The corresponding workflow-time
 savings are 31.71\%, 52.32\%, 26.65\%, and 27.69\%
 (Figure~\ref{fig:recovery-ablation}(b)) for these pairs.
-With stale results still in context, the agent can plan subsequent
-commands using file states that no longer exist. Synchronization removes
-these results together with their file effects: shared command
-identifiers apply the same rollback set to file versions and command/result
-pairs. This aligns the retained history with the restored files while
-preserving independent updates and results for continued execution.
+Stale results can lead the agent to plan commands using discarded file
+versions. The state synchronizer uses shared command identifiers to remove
+affected results while preserving independent edits and results.
+
+\subsubsection{Graph memory breakdown}
+\label{sec:eval-tracer-memory}
+
+\paragraph{Setup.}
+We compare an in-memory graph, which retains access records and edges in
+memory, with \system using its journal and disk index. Each receives 10,000 synthetic
+command records, describing a write to a new path and, after the first, a read
+of the preceding path. We disable filesystem checkpoints and perform no rollback.
+Across three fresh sessions per version, Figure~\ref{fig:tracer-memory} reports
+median process resident set size (RSS) and growth from each empty session.
+
+\paragraph{Initial memory cost.}
+The in-memory graph implementation has a smaller empty session, using 24.56\,MiB versus
+27.09\,MiB for \system (Figure~\ref{fig:tracer-memory}(b)).
+With little history to retain, the additional machinery for journaling and
+indexing raises the initial footprint. At 1,000 commands, total RSS is still
+lower with the in-memory graph: 25.46\,MiB compared with 27.52\,MiB for \system in the same setting.
+
+\paragraph{Memory growth without checkpoints.}
+As commands accumulate, the in-memory graph retains their accesses and edges.
+From 1,000 to 10,000 commands, its RSS grows by 14.26\,MiB, while \system
+adds 2.22\,MiB. The disk index lets each new read find its preceding writer
+without loading the full graph. Older records remain available after leaving
+memory, independently of filesystem checkpoint creation. Over the complete
+chain, \system adds 2.65\,MiB versus 15.16\,MiB (82.5\% less growth).
+This offsets the larger starting footprint, bringing final RSS to 29.74 versus
+39.72\,MiB (25.1\% lower). Reopening each session recovered all 10,000 nodes
+and the expected edges at sampled steps. These results show that \system
+keeps graph memory overhead low on this trajectory without requiring
+filesystem checkpoints.
 
 \subsection{Filesystem Overhead}
 \label{sec:eval-file-commit}
 
-\paragraph{Setup from the source of competitions.}
+\paragraph{Setup.}
+Section~\ref{sec:eval-tracer-memory} evaluates dependency-graph memory overhead;
+this section measures only filesystem overhead with checkpoint maintenance.
 We use 4\,GiB Ext4 and reflink-enabled XFS volumes, with OverlayFS as the
 stacking-filesystem reference and DeltaBox~\cite{deltabox} as the SOTA for
 OverlayFS-based checkpoints. Unlike the preceding experiments, this
-evaluation directly runs the original source implementations of
-DeltaBox, BranchFS, and \trycmd. Partial-update tests make five synced 4\,KiB
+evaluation builds and runs the original implementations of
+DeltaBox, BranchFS, and \trycmd{} from source. Partial-update tests make five synced 4\,KiB
 edits to a 1\,MiB file, checkpointing after each edit. Checkpoint tests use
 100 target files and overwrite ten 4\,KiB seed files before each checkpoint,
-at depths of 1, 10, 30, 50, and 100. We average twenty timing runs;
-resource overhead measures checkpoint-induced growth over ten matched
-pairs with and without checkpoints.
+at depths of 1, 10, 30, 50, and 100. Commands run serially, and workflow
+time includes the full pause from each checkpoint request until execution resumes.
+We average twenty timing runs;
+resource overhead measures growth across ten matched pairs of runs with and without checkpoints.
 
 \paragraph{Partial-update costs.}
-Figure~\ref{fig:rq5-partial-updates}(a, b) shows that \system closely follows
-the base costs of the stacking filesystem. On Ext4, \system and OverlayFS
-write 1,102.44 and 1,102.40\,KiB per edit because copy-up copies the
-original file. On XFS, both write 12.71\,KiB by sharing unchanged extents
-through reflink. Synced edit latency is 4.496\,ms on Ext4 and 1.331\,ms on
-XFS, versus 4.574 and 1.447\,ms for OverlayFS. Base costs remain close to
-DeltaBox: writes differ by at most 0.60\,KiB and edits take
-0.047--0.061\,ms longer (1.4--3.6\%) per synchronized edit of the
-checkpointed file.
-Thus, partial-edit write amplification is dominated by how the backing
-filesystem preserves unchanged contents. Reflink lets \system retain
-earlier versions without copying unchanged extents when only part of a
-file changes.
+Figure~\ref{fig:rq5-partial-updates} shows how the backing filesystem determines
+write amplification. On Ext4, copy-up copies the original file, so \system
+and OverlayFS write 1,102.44 and 1,102.40\,KiB per edit. On XFS, reflink
+shares unchanged extents and both write 12.71\,KiB. Synced edits take
+4.496\,ms on Ext4 and 1.331\,ms on XFS with \system, versus 4.574 and
+1.447\,ms with OverlayFS. Compared with DeltaBox, writes differ by at
+most 0.60\,KiB and edits take 0.047--0.061\,ms longer (1.4--3.6\%).
 
 \paragraph{Checkpoint and workflow time.}
-Figure~\ref{fig:rq5-storage}(a, b, e, f) compares checkpoint creation and
-complete workflow time. The OverlayFS reference measures the basic cost
-of constructing checkpoints through synchronization and unmount/remount
-operations. At 100 checkpoints, \system takes 1.024\,ms per checkpoint
-on Ext4 and 0.961\,ms on XFS, compared with 3.013 and 2.598\,ms for this
-reference. By retaining a mount reference to each frozen view, \system
-defers superblock destruction to commit or close instead of repeating it
-at each checkpoint. File data remain in the existing layers while
-execution continues in a fresh writable upper. DeltaBox takes 0.709 and 0.775\,ms, so \system adds
-0.315 and 0.187\,ms per checkpoint. Complete workflows take 303.83 and
-305.93\,ms, reducing time relative to the OverlayFS reference by 25.5\%
-and 24.3\%, while adding 65.66 and 9.46\,ms over DeltaBox.
+At depth 100, \system takes 1.024\,ms per checkpoint on Ext4 and 0.961\,ms
+on XFS (Figure~\ref{fig:rq5-storage}). The OverlayFS reference synchronizes,
+unmounts, and remounts at each checkpoint, taking 3.013 and 2.598\,ms.
+\system retains a mount reference to the frozen view and defers superblock
+destruction to commit or close. DeltaBox takes 0.709 and 0.775\,ms, so
+\system adds 0.315 and 0.187\,ms per checkpoint. Complete workflows take
+303.83 and 305.93\,ms, reducing time by 25.5\% and 24.3\% relative to
+OverlayFS and adding 65.66 and 9.46\,ms over DeltaBox on Ext4 and XFS, respectively.
 
 \paragraph{Storage and memory overhead.}
-Figure~\ref{fig:rq5-storage}(c, d, g, h) shows the resource growth caused by
-checkpoints. At 100 checkpoints, \system uses 5.04\,MiB of checkpoint
-storage on Ext4 and 4.27\,MiB on XFS, 4\,KiB more than either
-OverlayFS or DeltaBox; generation records account for this difference.
-Reusing unchanged versions avoids adding a separate copy of the
-workspace for each logical recovery point.
-Memory overhead reaches 13.01 and 12.44\,MiB, compared with 6.09 and
-5.50\,MiB for the OverlayFS reference and 6.24 and 5.58\,MiB for DeltaBox.
-Retained mount references keep additional kernel metadata live, adding
-6.76 and 6.86\,MiB over DeltaBox. This is the memory cost of deferring
-mount teardown: the same retained references that reduce checkpoint
-latency relative to the OverlayFS reference keep kernel metadata live
-until an explicit commit or close operation.
-We consider this additional footprint acceptable at the tested depth:
-maintaining 100 checkpoints adds 4\,KiB of storage and less than
-7\,MiB of memory relative to DeltaBox.
+At 100 checkpoints, \system uses 5.04\,MiB of checkpoint storage on Ext4
+and 4.27\,MiB on XFS. Generation records account for the 4\,KiB over
+OverlayFS and DeltaBox. Unchanged file versions are shared. Checkpoint
+memory reaches 13.01 and 12.44\,MiB, compared with 6.09 and 5.50\,MiB
+for OverlayFS and 6.24 and 5.58\,MiB for DeltaBox. Retained mount references
+keep kernel metadata live until commit or close, costing 6.76 and
+6.86\,MiB over DeltaBox at this depth.

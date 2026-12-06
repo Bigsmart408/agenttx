@@ -3,7 +3,7 @@
   "style_reference": "GOGETAFS components figure supplied by the user",
   "components": [
     "State tracer",
-    "Rollback selector",
+    "State selector",
     "State synchronizer"
   ],
   "filesystem_history": "User-space checkpoints",
@@ -73,7 +73,7 @@
     "E3",
     "E4"
   ],
-  "step_roots": [
+  "directory_roots": [
     "E7"
   ],
   "forward_search_rows": [
@@ -95,7 +95,7 @@
       "E7",
       "E8"
     ],
-    "step": [
+    "directory": [
       "E7",
       "E8"
     ]
@@ -281,7 +281,7 @@
         "family": "Nimbus Roman No9 L"
       },
       {
-        "text": "File f + C0",
+        "text": "File f",
         "size_pt": 20,
         "bold": false,
         "family": "Nimbus Roman No9 L"
@@ -293,7 +293,7 @@
         "family": "Nimbus Roman No9 L"
       },
       {
-        "text": "Step E7",
+        "text": "Dir. d",
         "size_pt": 20,
         "bold": false,
         "family": "Nimbus Roman No9 L"
@@ -317,7 +317,7 @@
         "family": "Nimbus Roman No9 L"
       },
       {
-        "text": "Step ID",
+        "text": "Dir.",
         "size_pt": 18,
         "bold": false,
         "family": "Nimbus Roman No9 L"
@@ -377,13 +377,13 @@
         "family": "Nimbus Roman No9 L"
       },
       {
-        "text": "Rollback selector",
+        "text": "State selector",
         "size_pt": 19,
         "bold": true,
         "family": "DejaVu Sans"
       },
       {
-        "text": "Rollback set S",
+        "text": "Recovery set S",
         "size_pt": 18,
         "bold": false,
         "family": "Nimbus Roman No9 L"

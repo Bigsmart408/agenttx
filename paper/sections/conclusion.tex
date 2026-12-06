@@ -1,6 +1,6 @@
 \section{Conclusion}
 
-We propose \system, a runtime for selective causal recovery of LLM agents. \system tracks file dependencies and values reused from command results to identify affected commands.
+We propose \system, a runtime for selective rollback in LLM agents. \system tracks file dependencies and values reused from command results to identify affected commands.
 It undoes their file changes and removes their entries from agent context while preserving independent work. We implement \system on OverlayFS over
 Ext4 and XFS and integrate it with SWE-agent and Codex. Experiments show
 that \system retains all independent work in controlled trajectories,

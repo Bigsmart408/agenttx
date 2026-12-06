@@ -9,36 +9,38 @@ Among 12,255 past-year users, 65.5\% used Claude Code and 29.5\% used
 Codex~\cite{stackoverflow-survey-2026-coding-agents}. A study across 157
 open-source projects documents refactoring, documentation, and
 testing~\cite{watanabe-agentic-prs}. In a refactoring task, an agent
-locates call sites, edits an interface and its callers, then runs a build
-to check whether the updated code still compiles.
+locates call sites, edits an interface and its callers, and builds the
+updated code to check that it compiles. Commands read or change files and return information used
+by later commands. State therefore spans both workspace contents and
+messages supplied to the model. We distinguish two forms: on-disk
+filesystem states and in-memory agent context.
 
 \begin{figure}[t]
   \centering
-  \includegraphics[width=0.8\linewidth]{FIG-Recovery-Granularity.pdf}
-  \caption{\textbf{Recovery granularity over interleaved commands.}
-  \small\emph{Red commands are faulty or affected. Green commands are independent.
-  Checkpoint 1 is the turn checkpoint before Command 3. Checkpoint 2 is the
-  suffix checkpoint before Command 4. The leaf branch starts before Command 1.
-  Outlines mark discarded commands; arrows mark dependencies.}}
+  \includegraphics[width=\linewidth]{FIG-Recovery-Granularity.pdf}
+  \caption{\textbf{Recovery scopes for interleaved commands.}
+  \small\emph{A--E denote files. Red commands are faulty or affected; green
+  commands are independent. The dotted outline selects the write to A;
+  other outlines mark checkpoint or branch scopes. The arrow denotes a file dependency.}}
   \label{fig:motivation-rollback-example}
 \end{figure}
 
-\paragraph{On-disk filesystem state.} Filesystem state includes the paths present
+\paragraph{On-disk filesystem states.} Filesystem states include the paths present
 in the workspace, file contents, and metadata (e.g., permissions)~\cite{sweagent,openhands}.
-Changes to this state persist after the command that made them exits. In the refactoring example, the build reads the edited
+Changes to these states persist after the command that made them exits. The workspace retains both edited sources and generated artifacts, allowing changes to propagate through files as execution continues. In the refactoring example, the build reads the edited
 sources and writes an executable. Reverting the source edit leaves that
-executable on disk, so a later test can still run the faulty version.
+executable on disk, so a later test can still run the faulty version still present in the workspace.
 
 \paragraph{In-memory agent context.} Agent context includes the information
 available to the model on a given turn (e.g., system instructions, user
 messages, and command results)~\cite{anthropic-context,memgpt}. \system
 links each recorded command and its arguments to the corresponding result
-so that recovery can remove the pair from subsequent model requests.
+so that selective rollback can remove the pair from subsequent model requests.
 If the build reports an executable path, the agent can pass that path to a
 later test command~\cite{react,toolformer}. Deleting the executable leaves
-the path in context as long as the build result remains there.
+the path in context as long as the build result remains there. These messages carry instructions and observations that guide later model decisions. They can outlive the file versions they describe, because file changes do not automatically revise earlier messages in agent context.
 
-\subsection{Error Propagation and Rollback}
+\subsection{Error Propagation and Recovery}
 
 Errors persist in both the files an agent changes and the observed values it
 reuses in later command arguments. Corrections are a routine part of agent
@@ -51,7 +53,7 @@ the agent can already have used a value it returned. A build can read an incorre
 configuration and report an output directory reused by a later command,
 which then changes the workspace using that result.
 
-\paragraph{Limitations of traditional rollback systems.}
+\paragraph{Limitations of traditional recovery systems.}
 Traditional tools (e.g., Git) restore paths, reverse commits, or restore
 saved versions~\cite{git-restore,git-revert,rollbacksurvey}. Path restoration
 leaves dependent edits on other paths in place. Commit reversion reverses all
@@ -67,31 +69,31 @@ later model requests.
 Agent recovery therefore involves state beyond the repository. DeltaBox and
 Crab capture process state alongside files; AgentRewind aligns filesystem
 and context checkpoints~\cite{deltabox,crab,agentrewind}. The amount of
-valid work withdrawn depends on the rollback scope. Figure~\ref{fig:motivation-rollback-example}
-compares selected effects, suffix checkpoints, turn checkpoints, and branch
-rollback across six commands.
+independent work discarded depends on the rollback scope. Figure~\ref{fig:motivation-rollback-example}
+compares selected effects, pre-command checkpoints, turn checkpoints, and branch
+abort across six commands.
 Command 4 writes an incorrect value to A and Command 6 reads it. The updates to
 B, C, D, and E remain valid and independent.
 
 \begin{table}[t]
 \centering
 \footnotesize
-\setlength{\tabcolsep}{1.35pt}
+\setlength{\tabcolsep}{3pt}
 \renewcommand{\arraystretch}{1.2}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l|l|l|c|l@{}}
-\hline
-\textbf{Tech.} & \textbf{Type} & \textbf{Undo} & \textbf{Clears} & \textbf{Keeps} \\
-\hline\hline
-\trycmd~\cite{try-osdi26} & Selected effects & File effects & $\times$ & All \\
-DeltaBox~\cite{deltabox} & Suffix checkpoints & Command onward & $\checkmark$ & --- \\
-Crab~\cite{crab} & Turn checkpoint & Affected turns & $\checkmark$ & Other turns \\
-BranchFS~\cite{branchfs} & Whole branch & Entire branch & $\checkmark$ & --- \\
-\system & Causal & Affected commands & $\checkmark$ & All \\
-\hline
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llcc@{}}
+\toprule
+\textbf{Tech.} & \textbf{Type} & \textbf{Scope} & \textbf{Keeps} \\
+\midrule
+\trycmd~\cite{try-osdi26} & Selected effects & Write to A & B, C, D, E \\
+DeltaBox~\cite{deltabox} & Pre-command & 4--6 & B, C, D \\
+Crab~\cite{crab} & Turn checkpoint & 3--6 & B, C \\
+BranchFS~\cite{branchfs} & Branch abort & Branch (1--6) & --- \\
+\system & Selective rollback & 4, 6 & B, C, D, E \\
+\bottomrule
 \end{tabular*}
-\caption{\textbf{Agent rollback techniques.}
-\emph{Clears} assumes all affected commands are known. \emph{Keeps} shows where
-all independent work survives. A dash indicates no guarantee.}
+\caption{\textbf{Recovery granularity for LLM agents.}
+Numbers refer to commands in Figure~\ref{fig:motivation-rollback-example}.
+\emph{Keeps} lists the independent file updates retained after rollback.}
 \label{tab:granularity}
 \end{table}
 
@@ -99,10 +101,9 @@ all independent work survives. A dash indicates no guarantee.}
 Semisolates let callers inspect, selectively apply or discard, filter, and
 stack filesystem effects~\cite{try-osdi26}. Their tracing interface extracts
 dependencies. Discarding the faulty write to A alone leaves the later read
-affected; dependent commands and results also require removal. A value
-from the affected read can otherwise remain available to subsequent commands.
+affected; dependent commands and results also require removal. Later commands can otherwise reuse the affected value.
 
-\paragraph{Suffix checkpoints.}
+\paragraph{Pre-command checkpoints.}
 A checkpoint immediately before a selected command withdraws that command and all
 later commands. Waypoint captures filesystem and process state
 together~\cite{waypoint,waypoint-project}; DeltaBox pairs DeltaFS layer
@@ -117,23 +118,21 @@ Turn checkpoints start at agent turn boundaries. Crab selects checkpoint state
 from observed OS effects and overlaps capture
 with execution~\cite{crab}. AgentRewind restores aligned filesystem and
 context checkpoints while retaining lessons from abandoned
-attempts~\cite{agentrewind}. Restoring
-Turn 2 also discards the update to D.
+attempts~\cite{agentrewind}. Restoring the checkpoint before Turn 2 discards both D and E.
 
-\paragraph{Whole branch.}
+\paragraph{Branch abort.}
 A branch or transaction boundary extends rollback to the entire speculative
 execution.
 BranchFS provides nested copy-on-write branches with commit/abort~\cite{branchfs}.
 Cordon stages local mutations and external effects, tracks result lineage,
-and validates the composed flow before commit; local rollback restores
+and validates the composed flow before commit; local recovery restores
 pre-transaction state~\cite{cordon}.
 All six commands in Figure~\ref{fig:motivation-rollback-example} run in one leaf
 branch. Aborting it
 discards all four independent file updates.
 
-Table~\ref{tab:granularity} compares removal of affected commands and independent-work
-retention. Discarding only the faulty file effect leaves dependent commands
-active, while checkpoint and branch rollback discard independent work.
+Table~\ref{tab:granularity} shows which independent file updates each mechanism retains in this example. Discarding only the faulty file effect leaves dependent commands
+active, while checkpoint rollback and branch abort discard independent work.
 Even the checkpoint immediately before Command 4 loses the valid update to E.
 \system follows dependencies to remove affected commands while retaining
 independent work. \S\ref{sec:motivation} measures how often these commands

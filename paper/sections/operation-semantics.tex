@@ -5,24 +5,23 @@
 \renewcommand{\thetable}{\thesection.\arabic{table}}
 \renewcommand{\theHtable}{\thesection.\arabic{table}}
 
-This appendix explains how dependency tracing and state restoration handle
+This appendix explains how selective rollback handles
 file aliases, renames, directory changes, and metadata. The operation cases
 connect the tracer design to the assumptions of complete dependency
 recording and accurate saved file versions in Theorem~1, illustrating
 the dependencies captured and the state recovered for each operation.
 
 Table~\ref{tab:operation-cases} summarizes cases with an independent write
-between each mutation and its consumer. Each recovery request specifies
-a file and checkpoint.
+between each mutation and its consumer. Each request identifies the affected file.
 $W$ and $R$ denote writes and reads; $a\equiv b$ denotes two hard links
 to one file, and $b\to a$ a symbolic link. Subscript $0$ denotes checkpoint
-state. Recovery removes dependent command/result pairs and derived outputs
+state. Selective rollback removes affected command/result pairs and derived outputs
 while retaining the independent write and its context.
 
 \begin{table}[H]
 \centering
-\caption{\textbf{Operation-level recovery cases.}
-Counts denote successful recoveries / evaluated cases.}
+\caption{\textbf{Operation-level rollback cases.}
+Counts give successful rollbacks out of all evaluated cases.}
 \label{tab:operation-cases}
 \footnotesize
 \setlength{\tabcolsep}{2pt}
@@ -63,27 +62,27 @@ Change attribute; \texttt{stat} reads it.
 \end{table}
 
 \ifdefined\supplementaryversion\newpage\fi
-\paragraph{Recovery semantics.}
+\paragraph{Rollback semantics.}
 For hard links, both names expose the checkpoint contents and share an
 inode; a subsequent write through either name changes the same object.
 Symlink reads and writes reach the restored target. File rename restores
 $a_0$ and either restores $b_0$ or removes $b$ if previously absent.
 Tree creation is undone by removing the new directory and descendants;
 tree deletion restores them. Tree rename restores the original tree and
-removes the new destination. Metadata recovery restores the prior file
-mode, uid/gid, and mtime, and directory mode and uid/gid.
+removes the new destination. Metadata rollback restores the prior file
+mode, uid/gid, and mtime, together with the directory mode and uid/gid.
 
 Hard-link cases cover existing, newly created, renamed, and removed
 aliases; symlink cases cover file and directory links, including a chain.
-Compatible alias versions are restored together; recovery requires a
+Compatible alias versions are restored together; rollback requires a
 complete alias set. Directory restoration includes descendants, with all
 retained mutations preceding the first withdrawn mutation, as required
-by Theorem~1.
+by the conditions stated in Theorem~1.
 
 \begin{table}[H]
 \centering
-\caption{\textbf{Metadata recovery scope.}
-$\checkmark$: tracked and restored; $\times$: outside the recovery guarantee.}
+\caption{\textbf{Metadata rollback scope.}
+$\checkmark$: tracked and restored; $\times$: outside the rollback guarantee.}
 \label{tab:metadata-scope}
 \footnotesize
 \setlength{\tabcolsep}{2pt}
@@ -103,7 +102,7 @@ Original inode number & $\times$ & $\times$ \\
 \end{table}
 
 For example, changing a file mode from 755 to 600 and then reading it
-with \texttt{stat} creates a dependency; recovery restores 755 even
+with \texttt{stat} creates a dependency. Rollback restores mode 755 even
 though the bytes never changed. Stored versions preserve readable
 extended attributes when captured, but xattr-only changes are not tracked.
 

@@ -1,13 +1,15 @@
 \section{Related Work}
+\begingroup
+\frenchspacing
+\setlength{\rightskip}{0pt plus .4em}
 
-\paragraph{Isolation and rollback.}
+\paragraph{Isolation and recovery.}
 \trycmd supports selective file effects, Sandlock confines writes, and YoloFS
 provides checkpoints~\cite{try-osdi26,sandlock,yolofs}. BranchFS offers nested
 branches~\cite{branchfs}; Waypoint and DeltaBox restore files and
 processes~\cite{waypoint,deltabox}. Related foundations include transactional
 updates, crash-consistency testing, and record/replay~\cite{valor,txfs,featherstitch,nova,crashmonkey,revirt,rr,timetravel}.
-\system combines historical file versions with independent updates when no
-checkpoint contains the resulting state.
+\system combines earlier versions of affected files with later independent updates. No single checkpoint contains the resulting combination of earlier and later file versions.
 
 \paragraph{Checkpoint decisions and agent continuation.}
 Crab selects resources and overlaps capture with execution, while RippleCP
@@ -15,13 +17,21 @@ chooses checkpoints to materialize~\cite{crab,ripplecp}. AgentRewind and
 Rollback-Induced Reflection retain lessons after recovery~\cite{agentrewind,rir};
 Planarian restores local and supported remote state~\cite{planarian}, and
 LogAct recovers interrupted operations from logs~\cite{logact}.
-\system selects dependent commands across turns while retaining independent
-file updates and results.
+With selective rollback, \system follows command dependencies across agent turns and retains both the file edits and the command results of independent work.
 
 \paragraph{Dependency-guided recovery.}
-Taser preserves legitimate work during attack repair~\cite{taser}; hS revokes
-and re-executes dependent subprocesses~\cite{hs-osdi26}. Cordon checks result
+Taser preserves legitimate filesystem updates during intrusion repair~\cite{taser}.
+RETRO records dependencies in an action history graph and selectively
+re-executes actions whose inputs change during repair~\cite{retro}.
+hS revokes and reruns dependent subprocesses~\cite{hs-osdi26}. Cordon checks result
 lineage before commit~\cite{cordon}. Other techniques track intrusions,
-provenance, execution partitions, and action dependencies~\cite{backtracker,pass,hifi,camflow,beep,revgo,aquamend,retro}.
-\system follows file and context dependencies through intermediate file
-versions, including those replaced by later writes.
+provenance, execution partitions, and action dependencies~\cite{backtracker,pass,hifi,camflow,beep,revgo,aquamend}.
+\system follows file and context dependencies across file versions, including versions overwritten by later commands.
+
+\paragraph{Agent context management.}
+ReAct interleaves reasoning with actions so that observations from one
+step can guide the next~\cite{react}. MemGPT moves information between
+the model context and external memory as the context window
+fills~\cite{memgpt}. After rollback, a command result that remains in agent context can still guide the next model decision, even if it refers to a discarded file version. \system removes affected command/result pairs by command identifier and rebuilds context summaries from the messages that remain.
+\par
+\endgroup

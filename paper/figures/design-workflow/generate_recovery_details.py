@@ -34,7 +34,7 @@ def dependency_closure():
     v.label(.28, .82, 2.03, 'Execution', size=title_pt, bold=True, align='left')
     s.line(2.22, .82, 2.46, .82, 'black', dash=True, lw=.80, arrow=False)
     s.line(4.52, .82, 8.32, .82, 'black', dash=True, lw=.80, arrow=False)
-    v.label(2.77, .82, 1.65, 'Tool arguments', note=True, align='left')
+    v.label(2.77, .82, 1.65, 'Command arguments', note=True, align='left')
     s.rect(.28, 1.12, 8.04, 2.18, 'black', panel_fill, lw=.90)
     v.arrow([(2.59, .53), (2.59, 1.12)], role='call_arguments')
     component(.61, 1.42, 'State tracer', '1')
@@ -90,9 +90,9 @@ def dependency_closure():
     v.label(.25, 3.83, 1.62, 'Object versions', note=True, align='left')
 
     v.label(4.39, 4.20, 3.73, 'User request', size=panel_title_pt)
-    cell(4.39, 4.49, 1.71, .35, 'File f + C0')
+    cell(4.39, 4.49, 1.71, .35, 'File f')
     v.label(6.16, 4.665, .33, 'or', color='gray')
-    cell(6.55, 4.49, 1.57, .35, 'Step E7')
+    cell(6.55, 4.49, 1.57, .35, 'Dir. d')
 
     s.rect(.28, 5.27, 8.04, 3.87, 'black', panel_fill, lw=.90)
     file_roots = ', '.join(g.EXAMPLE['file_roots'])
@@ -104,7 +104,7 @@ def dependency_closure():
     for center in (5.245, 7.335):
         v.arrow([(center, 4.84), (center, seed_top)], color='red', role='request')
     v.label(4.14, 5.47, 1.04, 'File scope', note=True, color='red')
-    v.label(7.44, 5.47, .83, 'Step ID', note=True, color='red')
+    v.label(7.44, 5.47, .83, 'Dir.', note=True, color='red')
 
     search_top = 5.56
     search_bottom = search_top + 1.27
@@ -126,14 +126,14 @@ def dependency_closure():
              (4.30, 5.91), (3.94, 5.91)], color='red', role='search')
     s.line(5.245, seed_bottom, 5.245, seed_join, 'red', lw=v.FLOW_PT, arrow=False)
     v.label(5.74, 6.41, 1.16, 'Seeds', note=True, color='red')
-    component(4.41, 6.98, 'Rollback selector', '2')
+    component(4.41, 6.98, 'State selector', '2')
 
     s.line(.49, 7.29, 1.71, 7.29, 'gray', lw=.58, arrow=False)
     s.line(1.96, 7.29, 8.11, 7.29, 'gray', lw=.58, arrow=False)
     rollback_split = (2.08, 7.49)
     s.curve((1.83, search_bottom), (1.83, 7.13), (1.86, 7.49), rollback_split,
             color='red', lw=v.FLOW_PT, arrow=False)
-    v.label(2.00, 7.12, 1.71, 'Rollback set S', note=True, color='red', align='left')
+    v.label(2.00, 7.12, 1.71, 'Recovery set S', note=True, color='red', align='left')
 
     synchronizer_top = 7.76
     example_y = synchronizer_top + .44
@@ -177,10 +177,10 @@ The tracer saves changed object versions and manages checkpoints in user
 space. The checkpoint table shows f and g before E3 (C0) and after E5
 (C1).
 
-The Rollback selector starts at E3 and E4 for file f with checkpoint C0,
-or at E7 for a request for that step. It follows file and result edges
+The State selector starts at E3 and E4 for file f with checkpoint C0,
+or at E7 for directory d, where E7 created p. It follows file and result edges
 forward. Each plus sign marks newly reached commands. The file request adds
-E6 and E7, then E8. The step request adds E8. The State synchronizer
+E6 and E7, then E8. The directory request adds E8. The State synchronizer
 uses the resulting set S to
 restore the filesystem and synchronize agent context. For the file
 request, restoration takes f0 from C0 and keeps the current g1. The
@@ -191,7 +191,7 @@ Recovery keeps E5/r5 and removes E6/r6.
                     'Lancet-Dependency-Closure.pdf', notes, dict(
                         title='Overview of LANCET',
                         style_reference='GOGETAFS components figure supplied by the user',
-                        components=['State tracer', 'Rollback selector', 'State synchronizer'],
+                        components=['State tracer', 'State selector', 'State synchronizer'],
                         filesystem_history='User-space checkpoints',
                         checkpoint_examples=dict(checkpoints),
                         filesystem_example=dict(current=current_versions,
@@ -203,10 +203,10 @@ Recovery keeps E5/r5 and removes E6/r6.
                         filesystem_edges=file_edges,
                         message_edges=g.EXAMPLE['message_edges'],
                         file_roots=g.EXAMPLE['file_roots'],
-                        step_roots=['E7'],
+                        directory_roots=['E7'],
                         forward_search_rows=search_rows,
                         recovery_outputs=dict(file=g.EXAMPLE['selected_steps'],
-                                              step=['E7', 'E8']),
+                                              directory=['E7', 'E8']),
                         synchronized_outputs=['filesystem', 'agent context'],
                         **layout_report))
 
@@ -220,9 +220,9 @@ def rollback_selector():
     file_edges = g.EXAMPLE['filesystem_edges']
     result_edges = g.EXAMPLE['message_edges']
     cases = (
-        (.28, 'File rollback', 'File f + C0', g.EXAMPLE['file_roots'],
+        (.28, 'File recovery', 'File f', g.EXAMPLE['file_roots'],
          g.EXAMPLE['selected_steps'], g.SELECTED_LABEL.removeprefix('S = ')),
-        (4.40, 'Step rollback', 'Step E7', ['E7'], ['E7', 'E8'], '{E7, E8}'),
+        (4.40, 'Directory recovery', 'Dir. d', ['E7'], ['E7', 'E8'], '{E7, E8}'),
     )
 
     def cell(x, y, width, height, label, *, color='black'):
@@ -232,7 +232,7 @@ def rollback_selector():
     s.rect(.28, .12, 8.04, 4.40, 'black', panel_fill, lw=.90)
     s.circle(.61, .42, .135, 'red', panel_fill, lw=.85)
     v.label(.505, .42, .21, '2', color='red')
-    v.label(.84, .42, 3.70, 'Rollback selector', size=19, bold=True, align='left')
+    v.label(.84, .42, 3.70, 'State selector', size=19, bold=True, align='left')
     s.line(4.30, .66, 4.30, 4.37, 'gray', lw=.58, arrow=False)
 
     for left, title, request, seeds, selected, output in cases:
@@ -283,18 +283,18 @@ def rollback_selector():
 
         v.arrow([(left + 2.705, 3.65), (left + 2.705, 4.02)],
                 color='red', role='emit_rollback_set')
-        v.label(left + .17, 4.20, 1.43, 'Rollback set S',
+        v.label(left + .08, 4.20, 1.54, 'Recovery set S',
                 note=True, color='red', align='left')
         cell(left + 1.66, 4.02, 2.09, .36, output, color='red')
 
     report = v.report()
-    report.update(title='Rollback Selector', file_roots=g.EXAMPLE['file_roots'],
-                  step_roots=['E7'], file_rollback=g.EXAMPLE['selected_steps'],
-                  step_rollback=['E7', 'E8'], paper_include_width_fraction=.9,
+    report.update(title='State Selector', file_roots=g.EXAMPLE['file_roots'],
+                  directory_roots=['E7'], file_rollback=g.EXAMPLE['selected_steps'],
+                  directory_rollback=['E7', 'E8'], paper_include_width_fraction=.9,
                   primary_font_at_actual_paper_width_pt=round(v.NODE_PT * .9 * 3.35 / g.WIDTH, 2))
     return g.finish(s, 'Lancet-Rollback-Selector.pptx', 'Lancet-Rollback-Selector.pdf',
                     'A file request for f since C0 selects E3 and E4 as seeds. '
-                    'A step request for E7 starts at E7. Forward search marks each '
+                    'A request for directory d starts at E7, which created p in d. Forward search marks each '
                     'additional command reached by a file or result edge. '
                     'The marked commands form the rollback set S.', report)
 

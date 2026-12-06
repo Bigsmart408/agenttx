@@ -21,9 +21,9 @@ from motivation.plot_rq5_storage import RQ5_PALETTE
 OUTPUT = ROOT / "paper/figures/recovery-ablation"
 # Use the same grayscale controls and red highlight as Figure 12.
 BAR_STYLES = {
-    "context_only": dict(facecolor=RQ5_PALETTE["gray"], edgecolor="#3f3f3f", hatch=""),
+    "context_only": dict(facecolor=RQ5_PALETTE["gray"], edgecolor="#151515", hatch=""),
     "filesystem_only": dict(facecolor=RQ5_PALETTE["black"], edgecolor="#f0f0f0", hatch="//"),
-    "synchronized": dict(facecolor=RQ5_PALETTE["lancet"], edgecolor="#3f3f3f", hatch=""),
+    "synchronized": dict(facecolor=RQ5_PALETTE["lancet"], edgecolor="#151515", hatch=""),
 }
 CONTROLS = ("context_only", "filesystem_only")
 LABELS = ("SWE /\nSWE-agent", "SWE /\nCodex", "TB /\nSWE-agent", "TB /\nCodex")
@@ -36,19 +36,19 @@ def plot(data):
         "font.family": "serif",
         "font.serif": ["Nimbus Roman", "Times New Roman", "Times"],
         "axes.grid": False,
-        "axes.linewidth": .6,
+        "axes.linewidth": 0.9,
         "legend.frameon": False,
         "legend.edgecolor": ".55",
         "legend.framealpha": 1.,
         "legend.fancybox": False,
-        "hatch.linewidth": .5,
+        "hatch.linewidth": 0.75,
     })
     fig, axes = plt.subplots(1, 3, figsize=(8.5*CM, 4.6*CM), dpi=300,
                              gridspec_kw={"width_ratios": [1.05, 1.2, 1.2]})
     for ax in axes:
         ax.set_ylim(-.2, 3.1)
         ax.set_axisbelow(True)
-        ax.axhline(1.45, color=".75", linestyle=(0, (2, 2)), linewidth=.4)
+        ax.axhline(1.45, color=".62", linestyle=(0, (2, 2)), linewidth=0.6)
         ax.tick_params(direction="in", top=True, right=True,
                        labelsize=5.8, length=2, pad=2)
         ax.tick_params(axis="y", length=0)
@@ -62,7 +62,7 @@ def plot(data):
                                 ("synchronized", -.22)):
             y = center + offset
             value = group["success_pct"][variant]
-            ax.barh(y, value, height=.21, linewidth=.55,
+            ax.barh(y, value, height=.21, linewidth=0.825,
                     **BAR_STYLES[variant], zorder=3)
             ax.text(value+3, y, f"{value:.1f}", ha="left", va="center", fontsize=5.7)
     ax.set_xlim(0, 127)
@@ -72,7 +72,7 @@ def plot(data):
     for ax, field, axis_label in zip(axes[1:], ("latency_pct", "tokens_pct"),
                                     ("Time saved (%)\n(b) Latency",
                                      "Tokens saved (%)\n(c) Token use")):
-        ax.axvline(0, color=".55", linewidth=.55, zorder=1)
+        ax.axvline(0, color=".31", linewidth=0.825, zorder=1)
         for group, center in zip(data["cohorts"], CENTERS):
             for variant, offset in zip(CONTROLS, (.18, -.18)):
                 y = center + offset
@@ -83,18 +83,18 @@ def plot(data):
                     ax.text(4, y, "N/A", ha="left", va="center", fontsize=5.7, color=".4")
                     continue
                 saved = 100 - value
-                ax.barh(y, saved, height=.30, linewidth=.55,
+                ax.barh(y, saved, height=.30, linewidth=0.825,
                         **BAR_STYLES[variant], zorder=3)
                 ax.text(max(saved, 0)+4, y, f"{saved:.1f}",
                         ha="left", va="center", fontsize=5.7)
         ax.set_xlim(-70, 110)
         ax.set_xticks([0, 50, 100])
         ax.set_xlabel(axis_label, fontsize=6.5, labelpad=5)
-    handles = [Patch(**BAR_STYLES["context_only"], linewidth=.55,
+    handles = [Patch(**BAR_STYLES["context_only"], linewidth=0.825,
                      label="Context only (Ctx)"),
-               Patch(**BAR_STYLES["filesystem_only"], linewidth=.55,
+               Patch(**BAR_STYLES["filesystem_only"], linewidth=0.825,
                      label="FS only"),
-               Patch(**BAR_STYLES["synchronized"], linewidth=.55,
+               Patch(**BAR_STYLES["synchronized"], linewidth=0.825,
                      label="Synchronized")]
     fig.legend(handles=handles, loc="upper center", bbox_to_anchor=(.51, .97),
                ncol=3, fontsize=6, handlelength=1.05, handletextpad=.35,

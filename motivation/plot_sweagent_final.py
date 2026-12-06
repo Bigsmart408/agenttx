@@ -224,8 +224,9 @@ def plot_paired_savings(token_rows, time_rows):
                            color=COST_COLORS[policy], edgecolor=COST_EDGE_COLORS[policy],
                            hatch=COST_HATCHES[policy], linewidth=.35, zorder=3)
                 height = max(row[agent_field], row[control_field]) / divisor
+                label_pct = -row["saving_pct"] if row_index == 1 else row["saving_pct"]
                 ax.text(x, height+maximum*.045,
-                        f"{row['saving_pct']:.1f}%".replace("-", "−"),
+                        f"{label_pct:.1f}%".replace("-", "−"), color="#000000",
                         ha="center", va="bottom", fontsize=6.5)
             ax.set_xticks(positions, [LABELS[p] for p in controls])
             plt.setp(ax.get_xticklabels(), rotation=25, ha="right", rotation_mode="anchor")
@@ -250,6 +251,7 @@ def plot_paired_savings(token_rows, time_rows):
                handlelength=1.2, handletextpad=.4)
     fig.subplots_adjust(left=.07, right=.995, bottom=.16, top=.91,
                         wspace=.25, hspace=.55)
+    fig.align_ylabels(axes[:, 0])
     compact_top_legend(fig)
     return save(fig, "FIG-Realworld-Cost-Savings")
 

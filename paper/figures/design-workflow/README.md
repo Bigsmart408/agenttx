@@ -21,7 +21,7 @@ p 是返回文件名对应路径的简记。文件边为 E3→E4、E4→E6、E7�
 | 图片 | 主要表达 |
 |---|---|
 | Overview of LANCET（图 4，§4.2） | State tracer 更新依赖图并在用户态管理检查点。图中展开 C0 和 C1 的文件版本。文件 f 和参考检查点 C0 选中 E3、E4，步骤 E7 直接选中 E7。按文件回滚时取用 C0 的 f0，同时保留当前的 g1。 |
-| Rollback Selector（图 5，§4.4） | 并列展示按文件和按步骤回滚，从请求确定起始调用，沿依赖图搜索并输出回滚集合。 |
+| State Selector（图 5，§4.4） | 并列展示按文件和按步骤回滚，从请求确定起始调用，沿依赖图搜索并输出回滚集合。 |
 | Version Capture（素材） | 区分增量对象历史与显式检查点，展示 retained mounts 的管理 |
 | State Synchronizer（图 6，§4.5） | 用回滚集合 S 选择文件版本，经隔离验证后恢复文件系统并同步上下文。 |
 | LANCET on OverlayFS（图 7，§4.7 Implementation） | 左侧展示 OverlayFS 层，右侧展示 LANCET 的执行和恢复流程。底部并列展示 Ext4 文件复制和 XFS reflink。 |

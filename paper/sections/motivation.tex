@@ -4,10 +4,10 @@
 \subsection{Recovery in Real Agent Workloads}
 \label{sec:motivation-real-workloads}
 
-The example in \S\ref{sec:agent-recovery-support} shows how rollback
+The example in \S\ref{sec:agent-recovery-support} shows how checkpoint rollback
 undoes an unrelated update. How often do these updates fall inside the
-rollback scope in practice? We look at live LLM agent traces for work
-that occurs between a command and its dependents.
+rollback scope in practice? We examine live LLM agent traces for work
+between a command and its dependents.
 
 \paragraph{Workload.}
 SWE-agent and Codex each run 300 SWE-Bench Lite~\cite{swebench}
@@ -22,10 +22,9 @@ Useful commands access task files or build artifacts, or return nonempty task
 results. We exclude adapter polling, patch retrieval, and submission.
 For Codex, read tracing covers the traced processes and their descendants.
 We exclude failed lookups when determining whether a directory exists.
-We count interleaving when a trace contains useful commands $i<j<k$, where $i$
+We count interleaving for useful commands $i<j<k$, where $i$
 changes files or returns a result, $k$ depends on $i$, and $j$ lies
-outside the dependent closure of $i$ and can remain active after $i$
-is withdrawn.
+outside the dependent closure of $i$ and can survive removal of $i$.
 
 \paragraph{Observation \#1. Independent work often falls between dependent
 commands in real agent executions.}
@@ -33,15 +32,14 @@ Counting dependencies through both files and command results, we find
 independent work between dependent commands in 821 of 946 complete traces
 (86.8\%, Figure~\ref{fig:motivation-native-opportunity}(b)). On SWE-Bench Lite,
 we find this pattern in 266/297 SWE-agent traces (89.6\%) and 257/257 Codex
-traces (100\%). On Terminal-Bench, we find this interleaving in 145 of 223 traces from SWE-agent
-(65.0\%) and 153 of 169 traces from Codex (90.5\%).
+traces (100\%). On Terminal-Bench, this occurs in 145/223 SWE-agent traces
+(65.0\%) and 153/169 Codex traces (90.5\%).
 
 A test that reads an edited source file depends on the command that made the
 edit. We find at least one file dependency in 245/297 SWE-agent
 and 256/257 Codex traces on SWE-Bench Lite (82.5\% and 99.6\%) and in 125/223
 SWE-agent and 149/169 Codex traces on Terminal-Bench (56.1\% and 88.2\%,
-Figure~\ref{fig:motivation-native-opportunity}(a)). To see why the order of
-these commands matters for recovery, consider Figure~\ref{fig:motivation-rollback-example}.
+Figure~\ref{fig:motivation-native-opportunity}(a)). For the role of command order in recovery, see Figure~\ref{fig:motivation-rollback-example}.
 Command 4 writes an incorrect value to A and Command 6 reads it. In between, Command 5
 updates E independently. Restoring the checkpoint before Command 4 removes the
 faulty write and the dependent read, but it also undoes the valid update to E.
@@ -75,41 +73,38 @@ fault position, and recorded dependencies.
 The \emph{Ideal oracle} uses the scripted dependencies to withdraw the faulty
 command and its dependents while preserving every independent file update and
 command result. The original systems differ in the state they restore
-(e.g., BranchFS applies rollback only to filesystem state). To compare rollback of
-filesystem state and agent context under the same conditions, we implement
+(e.g., BranchFS discards the filesystem changes in a branch). To compare rollback of
+filesystem states and agent context under the same conditions, we implement
 the four policies in Table~\ref{tab:granularity} on a common OverlayFS runtime.
-For each case, all baselines receive the exact same faulty command. Crab also
-receives the exact set of affected turns. Each baseline uses the smallest
-rollback set its policy permits, maximizing retention of valid work within
-that scope.
+For each case, all baselines receive the same faulty command. Our Crab baseline also receives the affected turns and withdraws all commands in those turns. Each baseline uses the smallest
+recovery set its policy permits, retaining as much of the independent work as its scope allows.
 
 \paragraph{Microbenchmark.}
 The microbenchmark contains 400 scripted command trajectories. Of these,
 100 vary trajectory length, 90 vary fault position, and 210 vary dependencies
 and interleaving while keeping length and fault position fixed. Each turn
-contains 16 commands, and the scripts run without model calls. We count affected
-commands removed and independent commands discarded. Discarded percentages use
-the number of independent commands as the denominator.
+contains 16 commands, and the scripts run without model calls. We count affected commands removed and independent commands discarded.
+Figures and tables label independent commands as valid. Discarded percentages use all independent commands as the denominator.
 
-\paragraph{Observation \#2. Coarse rollback discards more work as independent
+\paragraph{Observation \#2. Rollback discards more work as independent
 commands accumulate within its scope.}
 We first vary trajectory length while holding the number of affected commands
 fixed. In Figures~\ref{fig:motivation-recovery-loss}(a) and~\ref{fig:motivation-recovery-loss}(b),
 the trajectory grows from 16 to 160 commands, with exactly four affected commands. The mean number
 of independent commands discarded rises from 12 to 56.8 for Crab, from 8 to
-116 for DeltaBox, and from 12 to 156 for BranchFS. At 160 commands, rollback
-withdraws 60.8, 120, and 160 commands under the three policies, respectively.
-The Ideal oracle withdraws only the four affected commands.
+116 for DeltaBox, and from 12 to 156 for BranchFS. At 160 commands, the three policies
+withdraw 60.8, 120, and 160 commands, respectively.
+The Ideal oracle withdraws only the four affected commands at every trajectory length.
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=0.98\linewidth]{FIG-Motivation-Recovery-Loss.pdf}
-  \caption{\textbf{Recovery loss across trajectory lengths and dependencies.}
-  \small\emph{(a, c) Valid commands discarded; (b, d) rollback set size.
+  \caption{\textbf{Work discarded by rollback across trajectory lengths and dependency patterns.}
+  \small\emph{(a, c) Valid commands discarded; (b, d) recovery set size.
   (a, b) Trajectory length varies with four affected commands.
   (c, d) The fraction of affected later commands varies in 160-command trajectories
   with a fixed fault position. Points average ten cases.
-  Shaded bands in (b)--(d) show 95\% case-bootstrap intervals.}}
+  Shaded bands in (b)--(d) show the corresponding 95\% case-bootstrap intervals.}}
   \label{fig:motivation-recovery-loss}
 \end{figure}
 
@@ -122,16 +117,14 @@ the fault, Crab discards 15 valid commands and DeltaBox discards 119.
 In Figure~\ref{fig:motivation-recovery-loss}(d), DeltaBox always withdraws
 120 commands during rollback. The Ideal oracle withdraws between one and 120 as more
 commands depend on the fault.
-As more commands become affected, fewer valid commands remain for coarse rollback
-to discard. DeltaBox matches the affected set in the ten fully dependent
-cases out of 210 in the dependency sweep.
+As more commands become affected, fewer valid commands remain for rollback
+to discard. DeltaBox matches the affected set in the ten fully dependent cases of the 210 tested.
 
 Across all 400 cases, restoring a suffix checkpoint discards valid work in
 390 cases (97.5\%). Crab, DeltaBox, and BranchFS discard 54.02\%, 56.98\%, and
 100\% of valid work on average, respectively, given exact fault information.
 \trycmd preserves independent work and removes 15.78\% of affected commands on
-average. It clears all affected commands in ten cases (2.5\%), each with zero
-subsequent dependent commands.
+average. It clears all affected commands in ten cases (2.5\%), all without subsequent dependents.
 
 \subsection{Motivation}
 \label{sec:recovery-challenges}
@@ -154,23 +147,25 @@ Users need to undo erroneous changes while keeping the useful work
 completed around them. The interleaving observed in
 \S\ref{sec:motivation-real-workloads} places such work inside coarse
 rollback scopes. Longer trajectories increase the independent work
-discarded (\S\ref{sec:motivation-observations}), and repeated recovery
-compounds the token and execution costs of rebuilding it. This creates
+discarded (\S\ref{sec:motivation-observations}), and repeated rollback
+compounds the token consumption and execution time needed to rebuild it. This creates
 a growing need to preserve progress across corrections. We therefore
-follow file and result-value reuse dependencies from user-reported files to
-selectively restore affected state across the filesystem and agent context
-while retaining independent updates and results from other commands.
+use selective rollback to preserve that progress. Starting from the commands that modified a reported file or directory,
+we follow file and context edges to undo affected file changes and remove the corresponding
+command/result pairs while preserving independent file updates and command results.
 
 \paragraph{Challenges.}
-(1) \emph{State tracer}. File events and command results arrive as separate
-records, while successive writes replace earlier file versions. Recovery
-requires linking these records to the same commands and retaining the
-overwritten versions as execution continues.
-(2) \emph{Rollback selection}. Consumers of intermediate file versions can
-execute before the final write to a reported file. Searching from that
-write alone misses their effects, which can propagate further through
-files and reused values.
-(3) \emph{State synchronization}. A whole-checkpoint restore removes later
-independent updates, while restoring selected files leaves stale results
-in context. Recovery therefore needs compatible versions from different
-execution points and matching context updates in the agent history.
+(1) \emph{Tracing state}. Filesystem events and command results are recorded
+separately, while later writes overwrite file versions needed for rollback.
+The challenge is to track dependencies between commands while keeping earlier
+file states available as execution continues.
+(2) \emph{Selecting affected state}. Commands that read an incorrect file version
+remain affected even after another command overwrites that version. A dependency
+search starting only from the final modifying command misses these commands
+and their dependents. Their effects can spread through other files and values
+reused in later arguments.
+(3) \emph{Synchronizing states}. A checkpoint before an affected write lacks
+later independent updates, while filesystem-only rollback leaves stale results
+in agent context. The challenge is to combine file versions from different
+execution points and keep agent context consistent without discarding
+independent updates or results.

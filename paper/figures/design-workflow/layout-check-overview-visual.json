@@ -20,8 +20,8 @@
     "3 Apply S"
   ],
   "recovery_inputs": [
-    "file with reference checkpoint",
-    "step ID"
+    "file path",
+    "directory path"
   ],
   "step_details": {
     "1": "dependency-closure-visual",
@@ -188,7 +188,7 @@
         "family": "Times New Roman"
       },
       {
-        "text": "Selective restore",
+        "text": "selective rollback",
         "size_pt": 18,
         "bold": false,
         "family": "Times New Roman"

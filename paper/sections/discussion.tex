@@ -1,17 +1,11 @@
 \section{Discussion}
 
-\paragraph{Limitations.}
-Our correctness argument assumes serial commands and exclusive write
-access during recovery (\S\ref{sec:recovery-correctness}). Concurrent commands
-can interleave accesses to shared files, so their effects can violate
-the serial order used to select historical versions and compute the
-rollback set. Supporting concurrency requires coordinating in-flight commands
-with recovery and defining the order of conflicting file accesses.
+\paragraph{Choosing where rollback begins.}
+The user must report a file or directory path as the starting point for rollback.
+Once the user has specified that starting point, \system follows file and context edges to select
+the affected commands. We plan to study how an LLM agent could use the task
+requirements and the recorded dependencies to identify the starting point for rollback without further input from the user.
 
-\paragraph{Future work.}
-Our experiments create a checkpoint before each command. This policy
-provides frequent recovery points but can create unnecessary checkpoints
-for commands with few file changes. We plan to adapt checkpoint frequency to
-file modification volume and command types, while retaining the versions
-needed to undo selected mutations and preserve independent updates across
-successive recovery requests.
+\paragraph{Synchronizing process state.}
+\system clears process state in the workspace during rollback.
+A background process may still hold a removed file version in memory and continue to use it after rollback. Clearing process state prevents this, but processes independent of the affected files must also restart. Preserving them requires tracking which processes depend on the affected files and rebuilding only the state of the affected processes. We leave the design of such selective rollback for running processes to future work.

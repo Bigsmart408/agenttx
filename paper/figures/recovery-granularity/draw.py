@@ -16,11 +16,11 @@ from pptx.enum.dml import MSO_LINE_DASH_STYLE
 SCOPES = {
     "effects": dict(label="Selected effects", pattern="1.2 3.0",
                     color="7A3E9D", ppt=MSO_LINE_DASH_STYLE.SQUARE_DOT),
-    "temporal": dict(label="Suffix checkpoints", pattern="4 3",
+    "temporal": dict(label="Pre-command", pattern="4 3",
                      color="D55E00", ppt=MSO_LINE_DASH_STYLE.DASH),
     "turn": dict(label="Turn checkpoint", pattern="7 3 1.2 3",
                  color="0072B2", ppt=MSO_LINE_DASH_STYLE.DASH_DOT),
-    "branch": dict(label="Whole branch", pattern="11 4",
+    "branch": dict(label="Branch abort", pattern="11 4",
                    color="475569", ppt=MSO_LINE_DASH_STYLE.LONG_DASH),
 }
 SCOPE_LINE_WIDTH = 2.0

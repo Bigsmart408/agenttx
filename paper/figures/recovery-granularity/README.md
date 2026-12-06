@@ -2,7 +2,7 @@
 
 One six-call sequence across three turns, matching Figure 1. Purple dotted,
 orange dashed, blue dash-dot, and slate long-dashed outlines show selected
-effects, suffix checkpoints, turn checkpoint, and whole-branch withdrawal,
+effects, pre-command checkpoints, turn checkpoint, and branch abort,
 respectively. Checkpoint 1 precedes Call 3 at the start of Turn 2.
 Checkpoint 2 precedes Call 4. The leaf branch starts before Call 1.
 

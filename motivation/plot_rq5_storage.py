@@ -41,8 +41,8 @@ VARIANTS = {'native': ('Native FS', 'white', CONTROL_PATTERNS['white']),
             'try': ('try', 'black', CONTROL_PATTERNS['black']),
             'agenttx-overlay': ('Lancet', 'lancet', '')}
 LAYERED = ('overlay-sync', 'branchfs', 'try', 'deltafs', 'agenttx-overlay')
-PARTIAL_VARIANTS = ('native', 'overlay-sync', 'deltafs',
-                    'branchfs', 'try', 'agenttx-overlay')
+PARTIAL_VARIANTS = ('native', 'overlay-sync', 'branchfs',
+                    'try', 'deltafs', 'agenttx-overlay')
 LEGEND_STYLE = dict(fontsize=7.7, handlelength=1.65, handleheight=1.0,
                     handletextpad=.45, columnspacing=1.0, labelspacing=.8,
                     borderaxespad=0, handler_map={tuple: HandlerTuple(ndivide=1, pad=0)})

@@ -202,8 +202,10 @@ def fixed_scope_panel(ax, rows, policies, factor):
         style = dict(STYLES[policy])
         style.update(markersize=3, linewidth=1.1, markevery=2)
         ax.fill_between(x, lows, highs, color=style["color"], alpha=.10, linewidth=0)
+        if policy != "ideal_oracle":
+            style["color"] = "black"
         ax.plot(x, means, **style)
-    ax.set_ylabel("Rollback set size", fontsize=8)
+    ax.set_ylabel("Recovery set size", fontsize=8)
     FIXED_FIGURE_AUDIT_DIR.mkdir(parents=True, exist_ok=True)
     (FIXED_FIGURE_AUDIT_DIR / f"{factor}-points.json").write_text(
         json.dumps(dict(source="Fixed trajectories; no agent or model calls",
@@ -267,6 +269,8 @@ def draw_length_sweep(axes, policies):
         wasted = grouped_factor_metric(
             grouped, turn_counts, policy, "useful_steps_wasted"
         )
+        if policy != "ideal_oracle":
+            style["color"] = "black"
         axes[0].plot(call_counts, wasted, label=LABELS[policy], **style)
     fixed_scope_panel(axes[1], rows, policies, "turn_count")
 
@@ -423,6 +427,8 @@ def draw_dependency_sweep(axes, policies):
         style = dict(STYLES[policy])
         style.update(markersize=3, linewidth=1.1, markevery=2)
         axes[0].fill_between(100*x, low, high, color=style["color"], alpha=.10, linewidth=0)
+        if policy != "ideal_oracle":
+            style["color"] = "black"
         axes[0].plot(100*x, y, zorder=3, **style)
     fixed_scope_panel(axes[1], rows, policies, "actual_dependency_value")
     axes[0].set_xlim(-3, 103)

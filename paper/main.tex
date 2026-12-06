@@ -67,14 +67,14 @@
 \AddToHook{selectfont}{%
   \ifdim\f@size pt>9pt\relax
     \ifdim\f@size pt<11pt\relax
-      \baselineskip=\dimexpr\baselineskip\relax plus .08pt\relax
+      \baselineskip=\dimexpr\baselineskip\relax plus .08pt minus .08pt\relax
       \normalbaselineskip=\baselineskip
     \fi
   \fi}
 \renewcommand\section{\@startsection {section}{1}{\z@}{-2.2ex}{.5ex}{\reset@font\large\bfseries}}
 \renewcommand\subsection{\@startsection{subsection}{2}{\z@}{-1.6ex}{.3ex}{\reset@font\normalsize\bfseries}}
 \renewcommand\subsubsection{\@startsection{subsubsection}{3}{\z@}{-1.3ex}{.15ex}{\reset@font\normalsize\bfseries}}
-\renewcommand\paragraph{\@startsection{paragraph}{4}{\z@}{-.8ex}{-.5em}{\reset@font\normalsize\bfseries}}
+\renewcommand\paragraph{\@startsection{paragraph}{4}{\z@}{\dimexpr-.8ex+1.2pt\relax}{-.5em}{\reset@font\normalsize\bfseries}}
 \makeatother
 \newcommand{\system}{\textsc{Lancet}\xspace}
 \newcommand{\trycmd}{\texttt{try}\xspace}
@@ -85,14 +85,14 @@
   \setlength{\parsep}{0pt}
   \setlength{\parskip}{0pt}}
 
-\hyphenation{rollback rollbacks}
+\hyphenation{rollback rollbacks filesystem filesystems}
 \begin{document}
 % Align column bottoms while keeping fixed, compact heading gaps.
 \flushbottom
 \date{}
-\title{Selective and Accurate Causal Recovery for LLM Agent with \textsc{Lancet}}
+\title{Fast Agent-native Filesystem Recovery via Selective Rollback with \textsc{Lancet}}
 \ifdefined\supplementaryversion
-\title{Selective and Accurate Causal Recovery for LLM Agent with \textsc{Lancet} \\Supplementary Material}
+\title{Fast Agent-native Filesystem Recovery via Selective Rollback with \textsc{Lancet} \\Supplementary Material}
 \fi
 \author{Paper ID: 611}
 \maketitle
@@ -116,11 +116,24 @@
 
 \input{sections/evaluation}
 
+% Let the existing line spacing fill both balanced columns down to the last baseline.
+\makeatletter
+\patchcmd{\@BAlancecol}{\unvbox1\vfil}{\unvbox1}{}{}
+\patchcmd{\@BAlancecol}{\vfil}{}{}{}
+\patchcmd{\@BAlancecol}{\unvbox3}{\unvbox3\unskip\unpenalty\unskip}{}{}
+% Keep balanced columns at the available page height rather than their natural height.
+\patchcmd{\@BAlancecol}{\setbox\@leftcolumn=\vbox to \@tempdima}{\setbox\@leftcolumn=\vbox to \oldvsize}{}{}
+\patchcmd{\@BAlancecol}{\setbox\@outputbox=\vbox to \@tempdima}{\setbox\@outputbox=\vbox to \oldvsize}{}{}
+\apptocmd{\@BAlancecol}{\dp\@leftcolumn=0pt\dp\@outputbox=0pt}{}{}
+\makeatother
+\balance
 \input{sections/discussion}
 
 \input{sections/related-work}
 
 \input{sections/conclusion}
+\clearpage
+\nobalance
 
 \bibliographystyle{unsrt}
 \normalsize

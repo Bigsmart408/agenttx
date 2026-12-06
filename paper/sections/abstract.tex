@@ -1,8 +1,11 @@
 \begin{abstract}
-LLM agents usually use checkpoints to recover earlier states when failures occur (e.g., due to LLM hallucination), which enables task recovery, improving success rate of long-running tasks.
-However, existing work ties recovery to checkpoint boundaries, leaving agents little control over which commands to undo.
-By the time an agent detects a faulty command, it may already have completed work independent of that command.
-Recovery from a checkpoint taken before the error discards that work, forcing the agent to spend additional time and tokens repeating it.
+
+Agent-native filesystem recovery is important for long-running tasks to rollback from user-unexpected file/directory modifications (e.g., due to LLM hallucination). However, state-of-the-art approaches rollback all effects, even those on the files/directories unaffected by the error, thereby wasting 56.98\% of independent work during rollback, leading to an additional token consumption and recovery timecost. We thereby propose \system, a new agent-native filesystem recovery framework that enables fast recovery after rollback. Our key idea is \emph{selective rollback}, which undoes changes to user-specified files or directories and their dependent effects while preserving independent work. However, this faces challenges such as the difficulty of identifying dependent effects and inconsistency between filesystem states and agent context. We thereby introduce techniques such as state tracer and state synchronizer to make \emph{selective rollback} efficient and reliable. We implement \system on Linux OverlayFS over Ext4 and XFS, and integrate it with SWE-agent and Codex. Experiments on benchmarks and real-world workloads consistently show that \system limits recovery to the affected commands, accelerating task recovery and reducing token consumption.
+
+% LLM agents usually use checkpoints to recover earlier states when failures occur (e.g., due to LLM hallucination), which enables task recovery, improving success rate of long-running tasks.
+% However, existing work ties recovery to checkpoint boundaries, leaving agents little control over which commands to undo.
+% By the time an agent detects a faulty command, it may already have completed work independent of that command.
+% Recovery from a checkpoint taken before the error discards that work, forcing the agent to spend additional time and tokens repeating it.
 
 
 % . An error can therefore affect both filesystem state and
@@ -12,9 +15,6 @@ Recovery from a checkpoint taken before the error discards that work, forcing th
 
 % a runtime
 % for selective causal recovery across the filesystem and agent context.
-We thereby propose \system, a new agent recovery system that enables fast and reliable task recovery. Our key idea is \emph{causal recovery}, which only recovers the states that affect file system and agent context, thereby significantly accelerating task recovery. We further introduce techniques for tracing state and selecting affected commands to make recovery efficient and reliable. We implement \system on Linux OverlayFS over Ext4 and XFS, and integrate it with SWE-agent and Codex. Experimental results driven by benchmarks and real-world workloads consistently show that \system limits recovery to the affected commands, accelerating task recovery and reducing token cost. 
-
-
 
 % On controlled workloads, \system removes all
 % affected commands and retains all independent work. On matched successful

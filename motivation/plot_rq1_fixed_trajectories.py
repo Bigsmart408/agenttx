@@ -153,6 +153,8 @@ def plot(rows, summary):
     configure_style()
     fig, axes = plt.subplots(2, 3, figsize=(17.8 * CM, 7.0 * CM), dpi=300)
     points = []
+    line_styles = {p: dict(STYLES[p], color=STYLES[p]["color"] if p == "causal" else "black")
+                   for p in FIGURE_POLICIES}
     metrics = ("valid_discarded_calls", "rollback_calls")
     for index, (family, xfield) in enumerate(zip(FAMILIES, FIELDS)):
         group = [r for r in rows if r["family"] == family]
@@ -173,15 +175,13 @@ def plot(rows, summary):
                     highs.append(ci[1])
                 scale = 1 if xfield == "operation_count" else 100
                 display_x = np.asarray(xs) * scale
-                style = dict(STYLES[policy])
+                style = dict(line_styles[policy])
                 ax.plot(display_x, means, label=LABELS[policy],
                         markevery=(1 if policy == "root_only" else 0, 2), **style)
                 ax.fill_between(display_x, lows, highs,
-                                color=style["color"], alpha=.10, linewidth=0)
+                                color=STYLES[policy]["color"], alpha=.10, linewidth=0)
             ax.set_title(f"({chr(97 + row_index * 3 + index)}) {TITLES[index]}",
                          fontsize=8, pad=4)
-            ax.set_ylabel("Valid commands discarded" if row_index == 0 else "Commands withdrawn",
-                          fontsize=7.5, labelpad=3)
             ax.set_xlabel(("Original commands", "Fault position (%)",
                            "Later commands affected (%)")[index], fontsize=7.5, labelpad=3)
             if index == 0:
@@ -192,7 +192,9 @@ def plot(rows, summary):
             ax.set_ylim(-maximum * .05, maximum * 1.05)
             ax.set_yticks([0, maximum // 2, maximum])
             frame(ax)
-    handles = [Line2D([], [], label=LABELS[p], **STYLES[p]) for p in FIGURE_POLICIES]
+    axes[0, 0].set_ylabel("Valid commands discarded", fontsize=7.5, labelpad=3)
+    axes[1, 0].set_ylabel("Recovery set size", fontsize=7.5, labelpad=3)
+    handles = [Line2D([], [], label=LABELS[p], **line_styles[p]) for p in FIGURE_POLICIES]
     fig.legend(handles=handles, loc="upper center", bbox_to_anchor=(.53, 1.005),
                ncol=len(handles), fontsize=7, borderpad=.35, columnspacing=1.4,
                handlelength=1.8, handletextpad=.45, labelspacing=.4)

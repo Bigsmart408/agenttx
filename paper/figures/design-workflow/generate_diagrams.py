@@ -517,7 +517,7 @@ def overview():
     connect('apply-restore','upper-right',
             via=[(ports['apply-restore'][0],3.18),(3.60,3.18),(3.60,rows[1]+node_h/2)],
             color='blue')
-    label(right_x,3.47,2.00,'Selective restore',NOTE_PT,'blue')
+    label(right_x,3.47,2.00,'selective rollback',NOTE_PT,'blue')
     label(apply_center+.14,3.21,.70,'Sync',NOTE_PT,'blue',align='left')
     s.rect(apply_x,rows[2],apply_w,node_h,'black','white',lw=.75)
     label(apply_x+.08,rows[2]+node_h/2,apply_w-.16,'Agent context',
@@ -538,9 +538,8 @@ def overview():
 
     notes = """Commands execute in the OverlayFS merged view. LANCET
 records file and context edges as commands run and saves object versions.
-The graph feeds Select S. A file report starts from the commands that
-modified the file after the checkpoint. A step ID starts from the
-specified command. Forward traversal gives S, which drives selective
+The graph feeds Select S. A file or directory report starts from commands that modified
+the reported path or a descendant after the checkpoint. Forward traversal gives S, which drives selective
 restoration of the upper layer and synchronization of the agent context.
 LANCET supports Ext4 and XFS as backing filesystems. It saves and
 restores regular-file versions using copies on Ext4 and reflinks on XFS.
@@ -555,7 +554,7 @@ restores regular-file versions using copies on Ext4 and reflinks on XFS.
         layer_relationship='U and L jointly provide the merged view',
         filesystem_application='restore selected upper entries; preserve lower baseline',
         recovery_steps=['1 Record','2 Select S','3 Apply S'],
-        recovery_inputs=['file with reference checkpoint','step ID'],
+        recovery_inputs=['file path','directory path'],
         step_details={'1':'dependency-closure-visual',
                       '2':['dependency-closure-visual','design-visual'],
                       '3':'design-visual'},
@@ -603,7 +602,7 @@ def design():
     v.label(.505, .42, .21, '3', color='red')
     v.label(.84, .42, 3.70, 'State synchronizer', size=19, bold=True, align='left')
 
-    v.label(.55, .82, 2.55, 'Rollback set S', note=True, color='red')
+    v.label(.55, .82, 2.55, 'Recovery set S', note=True, color='red')
     cell(.55, 1.00, 2.55, .38, SELECTED_LABEL.removeprefix('S = '), color='red')
     v.arrow([(3.10, 1.19), (4.69, 1.19)], color='red', role='select_file_versions')
 
