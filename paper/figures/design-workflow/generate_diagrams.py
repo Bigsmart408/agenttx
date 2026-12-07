@@ -31,13 +31,13 @@ LINE_STYLES = dict(
     divider=dict(color='gray', lw=.40, dash=False),
 )
 EXAMPLE = dict(
-    name='shared-eight-command-trajectory',
+    name='shared-eight-call-trajectory',
     steps={
         'E1': 'inspect the baseline',
         'E2': 'inspect the baseline',
         'E3': 'write f1 and return report.json',
         'E4': 'read f1 and overwrite f with f2',
-        'E5': 'independently write g1 between affected commands',
+        'E5': 'independently write g1 between affected tool calls',
         'E6': 'read f2 and delete h',
         'E7': 'reuse report.json and create p1 at that path',
         'E8': 'read p1',
@@ -69,7 +69,7 @@ def canvas(name, height):
     d.prs = Presentation()
     d.prs.slide_width, d.prs.slide_height = Inches(d.W), Inches(d.H)
     d.prs.core_properties.author = 'Lancet'
-    d.prs.core_properties.subject = 'Dependency selection and synchronized filesystem/context recovery'
+    d.prs.core_properties.subject = 'Dependency selection and synchronized filesystem/context rollback'
     d.issues.clear()
     return d.Canvas(name)
 
@@ -481,13 +481,13 @@ def overview():
     label(right_x,.96,4.20,'Lancet additions',NODE_PT,'blue',bold=True,align='left')
     label(.32,.96,2.95,'OverlayFS',NODE_PT,bold=True,align='left')
     s.rect(left_x,.10,left_w,.50,'black','white',r=.045,lw=.75)
-    label(left_x+.10,.35,left_w-.20,'Commands')
+    label(left_x+.10,.35,left_w-.20,'Tool calls')
     s.rect(left_x,rows[0],left_w,node_h,'black','white',lw=.75)
     label(left_x+.10,rows[0]+node_h/2,left_w-.20,'Merged view')
     layer(left_x,rows[1],left_w,'Upper U (RW)',writable=True)
     layer(left_x,rows[2],left_w,'Lower L (RO)',writable=False)
     connect('tool-bottom','merged-top')
-    # Layer composition is separate from the blue recovery path.
+    # Layer composition is separate from the blue rollback path.
     connect('upper-left','merged-left-upper',
             via=[(.40,rows[1]+node_h/2),(.40,ports['merged-left-upper'][1])],color='gray')
     connect('lower-left','merged-left-lower',
@@ -536,9 +536,9 @@ def overview():
         label(x + .08, 5.42, 3.49, filesystem)
         label(x + .08, 5.68, 3.49, mechanism, NOTE_PT)
 
-    notes = """Commands execute in the OverlayFS merged view. LANCET
-records file and context edges as commands run and saves object versions.
-The graph feeds Select S. A file or directory report starts from commands that modified
+    notes = """Tool calls execute in the OverlayFS merged view. LANCET
+records file and context edges as tool calls run and saves object versions.
+The graph feeds Select S. A file or directory report starts from tool calls that modified
 the reported path or a descendant after the checkpoint. Forward traversal gives S, which drives selective
 restoration of the upper layer and synchronization of the agent context.
 LANCET supports Ext4 and XFS as backing filesystems. It saves and
@@ -546,7 +546,7 @@ restores regular-file versions using copies on Ext4 and reflinks on XFS.
 """
     report = finish(s, 'Lancet overview.pptx', 'Lancet-Overview.pdf', notes, dict(
         title='LANCET on OverlayFS',
-        diagram_scope='existing OverlayFS versus added dependency, version and recovery capabilities',
+        diagram_scope='existing OverlayFS versus added dependency, version and rollback capabilities',
         shown_call_example=False,
         execution_filesystem=dict(type='OverlayFS',tool_process_view='merged',
                                   upper='writable U',lower='read-only L'),
@@ -602,7 +602,7 @@ def design():
     v.label(.505, .42, .21, '3', color='red')
     v.label(.84, .42, 3.70, 'State synchronizer', size=19, bold=True, align='left')
 
-    v.label(.55, .82, 2.55, 'Recovery set S', note=True, color='red')
+    v.label(.55, .82, 2.55, 'Rollback set S', note=True, color='red')
     cell(.55, 1.00, 2.55, .38, SELECTED_LABEL.removeprefix('S = '), color='red')
     v.arrow([(3.10, 1.19), (4.69, 1.19)], color='red', role='select_file_versions')
 

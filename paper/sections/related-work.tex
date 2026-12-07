@@ -14,10 +14,11 @@ updates, crash-consistency testing, and record/replay~\cite{valor,txfs,featherst
 \paragraph{Checkpoint decisions and agent continuation.}
 Crab selects resources and overlaps capture with execution, while RippleCP
 chooses checkpoints to materialize~\cite{crab,ripplecp}. AgentRewind and
-Rollback-Induced Reflection retain lessons after recovery~\cite{agentrewind,rir};
+Rollback-Induced Reflection retain lessons across rollback~\cite{agentrewind,rir};
 Planarian restores local and supported remote state~\cite{planarian}, and
 LogAct recovers interrupted operations from logs~\cite{logact}.
-With selective rollback, \system follows command dependencies across agent turns and retains both the file edits and the command results of independent work.
+With selective rollback, \system tracks tool-call dependencies across turns
+and retains independent file edits and tool results.
 
 \paragraph{Dependency-guided recovery.}
 Taser preserves legitimate filesystem updates during intrusion repair~\cite{taser}.
@@ -26,12 +27,14 @@ re-executes actions whose inputs change during repair~\cite{retro}.
 hS revokes and reruns dependent subprocesses~\cite{hs-osdi26}. Cordon checks result
 lineage before commit~\cite{cordon}. Other techniques track intrusions,
 provenance, execution partitions, and action dependencies~\cite{backtracker,pass,hifi,camflow,beep,revgo,aquamend}.
-\system follows file and context dependencies across file versions, including versions overwritten by later commands.
+\system follows file and context dependencies across file versions, including versions overwritten by later tool calls.
 
 \paragraph{Agent context management.}
 ReAct interleaves reasoning with actions so that observations from one
 step can guide the next~\cite{react}. MemGPT moves information between
 the model context and external memory as the context window
-fills~\cite{memgpt}. After rollback, a command result that remains in agent context can still guide the next model decision, even if it refers to a discarded file version. \system removes affected command/result pairs by command identifier and rebuilds context summaries from the messages that remain.
+fills~\cite{memgpt}. After rollback, tool results can guide model decisions even when they refer
+to discarded file versions. \system removes affected call/result pairs by
+tool-call identifier and rebuilds context summaries from the remaining messages.
 \par
 \endgroup

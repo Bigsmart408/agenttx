@@ -30,11 +30,11 @@ def dependency_closure():
         v.label(x + .23, y, 3.70, title, size=title_pt, bold=True, align='left')
 
     s.rect(.28, .15, 8.04, .38, 'black', 'white', lw=.75)
-    v.label(.32, .34, 7.96, 'Commands', size=panel_title_pt)
+    v.label(.32, .34, 7.96, 'Tool calls', size=panel_title_pt)
     v.label(.28, .82, 2.03, 'Execution', size=title_pt, bold=True, align='left')
     s.line(2.22, .82, 2.46, .82, 'black', dash=True, lw=.80, arrow=False)
     s.line(4.52, .82, 8.32, .82, 'black', dash=True, lw=.80, arrow=False)
-    v.label(2.77, .82, 1.65, 'Command arguments', note=True, align='left')
+    v.label(2.77, .82, 1.65, 'Tool-call arguments', note=True, align='left')
     s.rect(.28, 1.12, 8.04, 2.18, 'black', panel_fill, lw=.90)
     v.arrow([(2.59, .53), (2.59, 1.12)], role='call_arguments')
     component(.61, 1.42, 'State tracer', '1')
@@ -71,7 +71,7 @@ def dependency_closure():
         v.arrow([(x, 2.99), (x + .35, 2.99)], color=color, dash=dashed, role='legend')
         v.label(x + .46, 2.99, 1.34, label, note=True, align='left')
 
-    v.label(.28, 3.56, 2.03, 'Recovery', size=title_pt, bold=True, align='left')
+    v.label(.28, 3.56, 2.03, 'Rollback', size=title_pt, bold=True, align='left')
     s.line(2.12, 3.56, 3.88, 3.56, 'black', dash=True, lw=.80, arrow=False)
     s.line(4.18, 3.56, 8.32, 3.56, 'black', dash=True, lw=.80, arrow=False)
 
@@ -133,7 +133,7 @@ def dependency_closure():
     rollback_split = (2.08, 7.49)
     s.curve((1.83, search_bottom), (1.83, 7.13), (1.86, 7.49), rollback_split,
             color='red', lw=v.FLOW_PT, arrow=False)
-    v.label(2.00, 7.12, 1.71, 'Recovery set S', note=True, color='red', align='left')
+    v.label(2.00, 7.12, 1.71, 'Rollback set S', note=True, color='red', align='left')
 
     synchronizer_top = 7.76
     example_y = synchronizer_top + .44
@@ -170,7 +170,7 @@ def dependency_closure():
     layout_report = v.report()
     layout_report['typography']['heading_pt'] = title_pt
     layout_report['typography']['panel_title_pt'] = panel_title_pt
-    notes = '''The State tracer adds a node for each command. It
+    notes = '''The State tracer adds a node for each tool call. It
 records file dependencies from accesses and mutations and result dependencies
 from values reused as arguments. The graph includes the independent E5.
 The tracer saves changed object versions and manages checkpoints in user
@@ -179,13 +179,13 @@ space. The checkpoint table shows f and g before E3 (C0) and after E5
 
 The State selector starts at E3 and E4 for file f with checkpoint C0,
 or at E7 for directory d, where E7 created p. It follows file and result edges
-forward. Each plus sign marks newly reached commands. The file request adds
+forward. Each plus sign marks newly reached tool calls. The file request adds
 E6 and E7, then E8. The directory request adds E8. The State synchronizer
 uses the resulting set S to
 restore the filesystem and synchronize agent context. For the file
 request, restoration takes f0 from C0 and keeps the current g1. The
-context excerpt shows two command/result pairs from the same turn.
-Recovery keeps E5/r5 and removes E6/r6.
+context excerpt shows two call/result pairs from the same turn.
+Rollback keeps E5/r5 and removes E6/r6.
 '''
     return g.finish(s, 'Lancet-Dependency-Closure.pptx',
                     'Lancet-Dependency-Closure.pdf', notes, dict(
@@ -220,9 +220,9 @@ def rollback_selector():
     file_edges = g.EXAMPLE['filesystem_edges']
     result_edges = g.EXAMPLE['message_edges']
     cases = (
-        (.28, 'File recovery', 'File f', g.EXAMPLE['file_roots'],
+        (.28, 'File rollback', 'File f', g.EXAMPLE['file_roots'],
          g.EXAMPLE['selected_steps'], g.SELECTED_LABEL.removeprefix('S = ')),
-        (4.40, 'Directory recovery', 'Dir. d', ['E7'], ['E7', 'E8'], '{E7, E8}'),
+        (4.40, 'Directory rollback', 'Dir. d', ['E7'], ['E7', 'E8'], '{E7, E8}'),
     )
 
     def cell(x, y, width, height, label, *, color='black'):
@@ -283,7 +283,7 @@ def rollback_selector():
 
         v.arrow([(left + 2.705, 3.65), (left + 2.705, 4.02)],
                 color='red', role='emit_rollback_set')
-        v.label(left + .08, 4.20, 1.54, 'Recovery set S',
+        v.label(left + .08, 4.20, 1.54, 'Rollback set S',
                 note=True, color='red', align='left')
         cell(left + 1.66, 4.02, 2.09, .36, output, color='red')
 
@@ -295,8 +295,8 @@ def rollback_selector():
     return g.finish(s, 'Lancet-Rollback-Selector.pptx', 'Lancet-Rollback-Selector.pdf',
                     'A file request for f since C0 selects E3 and E4 as seeds. '
                     'A request for directory d starts at E7, which created p in d. Forward search marks each '
-                    'additional command reached by a file or result edge. '
-                    'The marked commands form the rollback set S.', report)
+                    'additional tool call reached by a file or result edge. '
+                    'The marked tool calls form the rollback set S.', report)
 
 
 def context_alignment():
@@ -343,11 +343,11 @@ def context_alignment():
     notes = '''The trajectory's turns are (E1,E2,E3), (E4), (E5,E6,E7,E8).
 E3 writes f1 and returns a filename. E4 overwrites f with f2. Independent E5
 writes g1. E6 reads f2 and deletes h. E7 reuses E3's filename to create p1;
-E8 reads p1. S={E3,E4,E6,E7,E8} drives filesystem and context recovery.
+E8 reads p1. S={E3,E4,E6,E7,E8} drives filesystem and context rollback.
 The restored filesystem contains f0,g1,h0,absent(p). Projection retains
 E1/E2 in the first mixed turn and E5 in the third, omitting the second turn.
-Each displayed history cell pairs a command with its result. The next request
-includes system/task, E1/r1,E2/r2,E5/r5 and a recovery notice. The original
+Each displayed history cell pairs a tool call with its result. The next request
+includes system/task, E1/r1,E2/r2,E5/r5 and a rollback notice. The original
 audit history remains available. This asset remains outside the main paper;
 the overview shows the same mixed-turn projection.
 '''
@@ -360,7 +360,7 @@ the overview shows the same mixed-turn projection.
                         restored_objects=['f', 'h', 'p'],
                         retained_objects=['g'],
                         next_request=['system/task', 'E1/r1', 'E2/r2',
-                                      'E5/r5', 'recovery notice'],
+                                      'E5/r5', 'rollback notice'],
                         audit_history_preserved=True))
 
 

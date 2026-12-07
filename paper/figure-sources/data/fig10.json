@@ -1,0 +1,428 @@
+{
+  "cohorts": {
+    "swe_sweagent": {
+      "turn_checkpoint": {
+        "means": {
+          "causal": {
+            "total_s": 176.22511109056606,
+            "preparation_replay_s": 31.89980398867925,
+            "agent_execution_s": 140.8585262,
+            "verification_s": 3.4667809018867928,
+            "policy_s": 0.0556317245283019,
+            "live_apply_s": 0.055587603773584904,
+            "excluded_localization_s": 15.577171732075472,
+            "recorded_s": 191.80228282264147,
+            "agent_execution_pct": 79.93101852982214
+          },
+          "control": {
+            "total_s": 270.41454979622637,
+            "preparation_replay_s": 27.652694335849063,
+            "agent_execution_s": 238.9879047698113,
+            "verification_s": 3.7739506905660374,
+            "policy_s": 0.18880053962264154,
+            "live_apply_s": 0.0,
+            "excluded_localization_s": 0.0,
+            "recorded_s": 270.41454979622637,
+            "agent_execution_pct": 88.37834537745957
+          }
+        }
+      },
+      "temporal_checkpoint": {
+        "means": {
+          "causal": {
+            "total_s": 191.52083552877698,
+            "preparation_replay_s": 32.90923036690648,
+            "agent_execution_s": 155.18261748561153,
+            "verification_s": 3.4289876762589926,
+            "policy_s": 0.0557987697841727,
+            "live_apply_s": 0.055754028776978416,
+            "excluded_localization_s": 15.568658341726621,
+            "recorded_s": 207.0894938705036,
+            "agent_execution_pct": 81.02649357035337
+          },
+          "control": {
+            "total_s": 224.92365634532374,
+            "preparation_replay_s": 56.34534983093525,
+            "agent_execution_s": 165.12697836330938,
+            "verification_s": 3.451328151079137,
+            "policy_s": 0.15386705755395683,
+            "live_apply_s": 0.0,
+            "excluded_localization_s": 0.0,
+            "recorded_s": 224.92365634532374,
+            "agent_execution_pct": 73.41467813851962
+          }
+        }
+      },
+      "whole_branch_abort": {
+        "means": {
+          "causal": {
+            "total_s": 178.11853166945608,
+            "preparation_replay_s": 32.075285539748954,
+            "agent_execution_s": 142.41046238912134,
+            "verification_s": 3.632783740585773,
+            "policy_s": 0.05535415481171551,
+            "live_apply_s": 0.055310514644351466,
+            "excluded_localization_s": 15.434388460251048,
+            "recorded_s": 193.55292012970708,
+            "agent_execution_pct": 79.95263662592947
+          },
+          "control": {
+            "total_s": 329.41514518828444,
+            "preparation_replay_s": 58.23232570292888,
+            "agent_execution_s": 267.2879785648536,
+            "verification_s": 3.8948409205020917,
+            "policy_s": 0.17326159414225942,
+            "live_apply_s": 0.0,
+            "excluded_localization_s": 0.0,
+            "recorded_s": 329.41514518828444,
+            "agent_execution_pct": 81.14016081807024
+          }
+        }
+      },
+      "root_only": {
+        "means": {
+          "causal": {
+            "total_s": 137.51008354054053,
+            "preparation_replay_s": 32.4167386972973,
+            "agent_execution_s": 102.5968565837838,
+            "verification_s": 2.4964882594594595,
+            "policy_s": 0.05754257837837836,
+            "live_apply_s": 0.057499281081081086,
+            "excluded_localization_s": 16.24800917297297,
+            "recorded_s": 153.7580927135135,
+            "agent_execution_pct": 74.61042415375768
+          },
+          "control": {
+            "total_s": 304.03457855675674,
+            "preparation_replay_s": 21.54051165945946,
+            "agent_execution_s": 279.7257795243243,
+            "verification_s": 2.768287372972973,
+            "policy_s": 0.1519759135135135,
+            "live_apply_s": 0.0,
+            "excluded_localization_s": 0.0,
+            "recorded_s": 304.03457855675674,
+            "agent_execution_pct": 92.00459396828296
+          }
+        }
+      }
+    },
+    "swe_codex": {
+      "turn_checkpoint": {
+        "means": {
+          "causal": {
+            "total_s": 180.2852843935018,
+            "preparation_replay_s": 16.98500016606498,
+            "agent_execution_s": 160.7155616173285,
+            "verification_s": 2.5847226101083027,
+            "policy_s": 0.05698513357400717,
+            "live_apply_s": 0.05695851985559566,
+            "excluded_localization_s": 21.79142741877256,
+            "recorded_s": 202.07671181227437,
+            "agent_execution_pct": 89.14513580960983
+          },
+          "control": {
+            "total_s": 181.4809830866426,
+            "preparation_replay_s": 17.008140790613716,
+            "agent_execution_s": 161.8093386498195,
+            "verification_s": 2.6635036462093864,
+            "policy_s": 0.19569723826714802,
+            "live_apply_s": 0.0,
+            "excluded_localization_s": 0.0,
+            "recorded_s": 181.4809830866426,
+            "agent_execution_pct": 89.16049268510328
+          }
+        }
+      },
+      "temporal_checkpoint": {
+        "means": {
+          "causal": {
+            "total_s": 180.14942715140845,
+            "preparation_replay_s": 17.068531024647886,
+            "agent_execution_s": 159.59585901056337,
+            "verification_s": 3.485037116197183,
+            "policy_s": 0.05737757746478869,
+            "live_apply_s": 0.0573509823943662,
+            "excluded_localization_s": 22.026755176056334,
+            "recorded_s": 202.17618232746477,
+            "agent_execution_pct": 88.59082237126927
+          },
+          "control": {
+            "total_s": 209.39785553521128,
+            "preparation_replay_s": 36.4583575,
+            "agent_execution_s": 169.56270438732395,
+            "verification_s": 3.3767936478873235,
+            "policy_s": 0.1643970633802817,
+            "live_apply_s": 0.0,
+            "excluded_localization_s": 0.0,
+            "recorded_s": 209.39785553521128,
+            "agent_execution_pct": 80.97633280624076
+          }
+        }
+      },
+      "whole_branch_abort": {
+        "means": {
+          "causal": {
+            "total_s": 183.6209237942238,
+            "preparation_replay_s": 17.072083682310467,
+            "agent_execution_s": 163.03410889891697,
+            "verification_s": 3.5147312129963897,
+            "policy_s": 0.05715244043321292,
+            "live_apply_s": 0.05712591335740072,
+            "excluded_localization_s": 21.96349123465704,
+            "recorded_s": 205.58441502888087,
+            "agent_execution_pct": 88.78841557382773
+          },
+          "control": {
+            "total_s": 212.70429749819493,
+            "preparation_replay_s": 37.53714571480144,
+            "agent_execution_s": 171.39532672563175,
+            "verification_s": 3.7718250577617325,
+            "policy_s": 0.1659804584837545,
+            "live_apply_s": 0.0,
+            "excluded_localization_s": 0.0,
+            "recorded_s": 212.70429749819493,
+            "agent_execution_pct": 80.57915554202015
+          }
+        }
+      },
+      "root_only": {
+        "means": {
+          "causal": {
+            "total_s": 164.99122095132745,
+            "preparation_replay_s": 16.76840719026549,
+            "agent_execution_s": 145.61576398672568,
+            "verification_s": 2.607049774336283,
+            "policy_s": 0.05924896017699109,
+            "live_apply_s": 0.059223053097345144,
+            "excluded_localization_s": 22.982025106194694,
+            "recorded_s": 187.97324605752215,
+            "agent_execution_pct": 88.25667398975274
+          },
+          "control": {
+            "total_s": 234.10535521238936,
+            "preparation_replay_s": 12.466996110619469,
+            "agent_execution_s": 219.00361592920356,
+            "verification_s": 2.6347431725663717,
+            "policy_s": 0.15075812389380533,
+            "live_apply_s": 0.0,
+            "excluded_localization_s": 0.0,
+            "recorded_s": 234.10535521238936,
+            "agent_execution_pct": 93.549169659325
+          }
+        }
+      }
+    },
+    "tb_sweagent": {
+      "turn_checkpoint": {
+        "means": {
+          "causal": {
+            "total_s": 772.9456492985445,
+            "preparation_replay_s": 16.29685860234136,
+            "agent_execution_s": 713.4547667108764,
+            "verification_s": 43.194023985326886,
+            "policy_s": 0.03346746457793466,
+            "live_apply_s": 0.033434163742690065,
+            "excluded_localization_s": 4.536644807017543,
+            "recorded_s": 777.4822941055621,
+            "agent_execution_pct": 92.30335501058107
+          },
+          "control": {
+            "total_s": 1008.5893193877041,
+            "preparation_replay_s": 12.210268872896242,
+            "agent_execution_s": 930.5277571106515,
+            "verification_s": 65.85129340415635,
+            "policy_s": 0.1876330713738758,
+            "live_apply_s": 0.0,
+            "excluded_localization_s": 0.0,
+            "recorded_s": 1008.5893193877041,
+            "agent_execution_pct": 92.2603223357112
+          }
+        }
+      },
+      "temporal_checkpoint": {
+        "means": {
+          "causal": {
+            "total_s": 727.3999890741942,
+            "preparation_replay_s": 14.80597307290771,
+            "agent_execution_s": 668.20780824228,
+            "verification_s": 44.38620775900662,
+            "policy_s": 0.03298093940385365,
+            "live_apply_s": 0.03294829142857143,
+            "excluded_localization_s": 4.210544525714286,
+            "recorded_s": 731.6105335999085,
+            "agent_execution_pct": 91.86249907602395
+          },
+          "control": {
+            "total_s": 870.7018672925709,
+            "preparation_replay_s": 38.57463580930347,
+            "agent_execution_s": 781.1440420216929,
+            "verification_s": 50.98318946157462,
+            "policy_s": 0.16414264034355255,
+            "live_apply_s": 0.0,
+            "excluded_localization_s": 0.0,
+            "recorded_s": 870.7018672925709,
+            "agent_execution_pct": 89.71429502622337
+          }
+        }
+      },
+      "whole_branch_abort": {
+        "means": {
+          "causal": {
+            "total_s": 741.6775564742388,
+            "preparation_replay_s": 14.86916129156588,
+            "agent_execution_s": 681.0147942258984,
+            "verification_s": 45.793600956774426,
+            "policy_s": 0.03301887358534276,
+            "live_apply_s": 0.03298599435028249,
+            "excluded_localization_s": 4.215883276836158,
+            "recorded_s": 745.8934397510749,
+            "agent_execution_pct": 91.82087125074716
+          },
+          "control": {
+            "total_s": 986.7630172469608,
+            "preparation_replay_s": 46.4663357243336,
+            "agent_execution_s": 844.249526762383,
+            "verification_s": 96.04715476024408,
+            "policy_s": 0.19334613156888222,
+            "live_apply_s": 0.0,
+            "excluded_localization_s": 0.0,
+            "recorded_s": 986.7630172469608,
+            "agent_execution_pct": 85.55747550387669
+          }
+        }
+      },
+      "root_only": {
+        "means": {
+          "causal": {
+            "total_s": 707.611881298133,
+            "preparation_replay_s": 15.178972691160137,
+            "agent_execution_s": 653.2717407457566,
+            "verification_s": 39.16116786121633,
+            "policy_s": 0.03310705570014487,
+            "live_apply_s": 0.033074348066298345,
+            "excluded_localization_s": 4.165237839779006,
+            "recorded_s": 711.7771191379121,
+            "agent_execution_pct": 92.320629148752
+          },
+          "control": {
+            "total_s": 931.8307172493695,
+            "preparation_replay_s": 11.395072500013042,
+            "agent_execution_s": 875.3305527098973,
+            "verification_s": 45.105092039459144,
+            "policy_s": 0.15263235779448273,
+            "live_apply_s": 0.0,
+            "excluded_localization_s": 0.0,
+            "recorded_s": 931.8307172493695,
+            "agent_execution_pct": 93.93664927614185
+          }
+        }
+      }
+    },
+    "tb_codex": {
+      "turn_checkpoint": {
+        "means": {
+          "causal": {
+            "total_s": 703.537088638769,
+            "preparation_replay_s": 19.443350374491114,
+            "agent_execution_s": 606.1087279191953,
+            "verification_s": 77.98501034508251,
+            "policy_s": 0.035094635313825936,
+            "live_apply_s": 0.03506341361256545,
+            "excluded_localization_s": 4.440917958115183,
+            "recorded_s": 707.9780065968843,
+            "agent_execution_pct": 86.15163830124693
+          },
+          "control": {
+            "total_s": 770.9636013621076,
+            "preparation_replay_s": 14.45829039589497,
+            "agent_execution_s": 711.2310065236309,
+            "verification_s": 45.27430444258187,
+            "policy_s": 0.16413992816333645,
+            "live_apply_s": 0.0,
+            "excluded_localization_s": 0.0,
+            "recorded_s": 770.9636013621076,
+            "agent_execution_pct": 92.25221596286212
+          }
+        }
+      },
+      "temporal_checkpoint": {
+        "means": {
+          "causal": {
+            "total_s": 679.2824127682281,
+            "preparation_replay_s": 17.734187894650653,
+            "agent_execution_s": 585.6337568883412,
+            "verification_s": 75.91446798523637,
+            "policy_s": 0.0343995679146294,
+            "live_apply_s": 0.03436890862944163,
+            "excluded_localization_s": 4.099553467005076,
+            "recorded_s": 683.3819662352332,
+            "agent_execution_pct": 86.21359038308563
+          },
+          "control": {
+            "total_s": 755.1946828706621,
+            "preparation_replay_s": 31.757281495347417,
+            "agent_execution_s": 650.485320346684,
+            "verification_s": 72.95208102863049,
+            "policy_s": 0.16754636375606605,
+            "live_apply_s": 0.0,
+            "excluded_localization_s": 0.0,
+            "recorded_s": 755.1946828706621,
+            "agent_execution_pct": 86.13478551968154
+          }
+        }
+      },
+      "whole_branch_abort": {
+        "means": {
+          "causal": {
+            "total_s": 710.4581170606092,
+            "preparation_replay_s": 18.039843208335647,
+            "agent_execution_s": 611.747270024501,
+            "verification_s": 80.6710038277729,
+            "policy_s": 0.03454951607022176,
+            "live_apply_s": 0.034518655,
+            "excluded_localization_s": 4.10976421,
+            "recorded_s": 714.5678812706094,
+            "agent_execution_pct": 86.1060286784383
+          },
+          "control": {
+            "total_s": 801.4541945231729,
+            "preparation_replay_s": 32.11044420147574,
+            "agent_execution_s": 696.2751515957674,
+            "verification_s": 73.06859872592977,
+            "policy_s": 0.18120354552591494,
+            "live_apply_s": 0.0,
+            "excluded_localization_s": 0.0,
+            "recorded_s": 801.4541945231729,
+            "agent_execution_pct": 86.87647483210417
+          }
+        }
+      },
+      "root_only": {
+        "means": {
+          "causal": {
+            "total_s": 656.1129876364372,
+            "preparation_replay_s": 18.080877109502865,
+            "agent_execution_s": 562.17748470619,
+            "verification_s": 75.85462582074432,
+            "policy_s": 0.03412581847299826,
+            "live_apply_s": 0.034095313432835825,
+            "excluded_localization_s": 4.113249726368159,
+            "recorded_s": 660.2262373628053,
+            "agent_execution_pct": 85.68302949334415
+          },
+          "control": {
+            "total_s": 704.9090680509066,
+            "preparation_replay_s": 8.893653358463707,
+            "agent_execution_s": 652.1071542058851,
+            "verification_s": 43.90826048655783,
+            "policy_s": 0.15680685038886852,
+            "live_apply_s": 0.0,
+            "excluded_localization_s": 0.0,
+            "recorded_s": 704.9090680509066,
+            "agent_execution_pct": 92.50940068184677
+          }
+        }
+      }
+    }
+  }
+}

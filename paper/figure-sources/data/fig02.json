@@ -1,0 +1,32 @@
+{
+  "groups": {
+    "swe_bench_lite_sweagent": {
+      "mutations_or_observations": {
+        "traces": 297,
+        "traces_with_file_dependency": 245,
+        "traces_with_interleaved_with_affected_useful_calls": 266
+      }
+    },
+    "swe_bench_lite_codex": {
+      "mutations_or_observations": {
+        "traces": 257,
+        "traces_with_file_dependency": 256,
+        "traces_with_interleaved_with_affected_useful_calls": 257
+      }
+    },
+    "terminal_bench_sweagent": {
+      "mutations_or_observations": {
+        "traces": 223,
+        "traces_with_file_dependency": 125,
+        "traces_with_interleaved_with_affected_useful_calls": 145
+      }
+    },
+    "terminal_bench_codex": {
+      "mutations_or_observations": {
+        "traces": 169,
+        "traces_with_file_dependency": 149,
+        "traces_with_interleaved_with_affected_useful_calls": 153
+      }
+    }
+  }
+}

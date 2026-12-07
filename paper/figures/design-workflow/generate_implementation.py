@@ -24,9 +24,9 @@ def main():
                   controller='shared user-space controller over unmodified OverlayFS',
                   ext4='Ordinary file copying.',
                   xfs='Reflink file cloning.',
-                  simplification='Four boxes show shared recovery logic and two storage backends.')
+                  simplification='Four boxes show shared rollback logic and two storage backends.')
     g.finish(s, 'Lancet-Implementation.pptx', 'Lancet-Implementation.pdf',
-             'A shared user-space recovery controller uses unmodified Linux '
+             'A shared user-space rollback controller uses unmodified Linux '
              'OverlayFS over either Ext4 or XFS. Ext4 uses ordinary file copies, '
              'and XFS uses reflink. Solid arrows show the shared control path; '
              'the dependency graph, rollback selection, and agent integration '

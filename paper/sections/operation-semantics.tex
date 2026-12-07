@@ -9,13 +9,13 @@ This appendix explains how selective rollback handles
 file aliases, renames, directory changes, and metadata. The operation cases
 connect the tracer design to the assumptions of complete dependency
 recording and accurate saved file versions in Theorem~1, illustrating
-the dependencies captured and the state recovered for each operation.
+the dependencies captured and the state restored for each operation.
 
 Table~\ref{tab:operation-cases} summarizes cases with an independent write
 between each mutation and its consumer. Each request identifies the affected file.
 $W$ and $R$ denote writes and reads; $a\equiv b$ denotes two hard links
 to one file, and $b\to a$ a symbolic link. Subscript $0$ denotes checkpoint
-state. Selective rollback removes affected command/result pairs and derived outputs
+state. Selective rollback removes affected call/result pairs and derived outputs
 while retaining the independent write and its context.
 
 \begin{table}[H]

@@ -2,13 +2,13 @@
 \centering
 \caption{\textbf{Natural release of obsolete state under retention.}
 Percentages measure the fraction of faulty payload objects released,
-including those released before recovery.}
+including those released before rollback.}
 \label{tab:process-lifetimes}
 \footnotesize
 \setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}lrrrr@{}}
 \toprule
-& \multicolumn{3}{c}{Released by continuation command} & \shortstack{Correct\\traces} \\
+& \multicolumn{3}{c}{Released after subsequent tool calls} & \shortstack{Correct\\traces} \\
 \cmidrule(lr){2-4}
 State lifecycle & 0 & 4 & 16 & \\
 \midrule

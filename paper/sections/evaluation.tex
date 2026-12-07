@@ -19,7 +19,7 @@ Our evaluation aims to answer the following questions:
 We use a server with two 32-core Intel Xeon Gold 6530
 CPUs and 128\,GiB DRAM, running Ubuntu 24.04 with Linux kernel
 6.8.0-147. Recovery workloads execute in containers using OverlayFS over
-Ext4, with \texttt{strace} recording file accesses during command execution.
+Ext4, with \texttt{strace} recording file accesses during tool execution.
 
 \paragraph{Competitors.}
 We compare \system with Crab, DeltaBox, BranchFS, and \trycmd, modeling the rollback scopes in
@@ -32,7 +32,7 @@ as the direct-update reference.
 \paragraph{Methodology.}
 We repeat each fixed microbenchmark trajectory three times. On real-world tasks,
 we measure task success, token consumption, and workflow time (\S\ref{sec:eval-agent}).
-In both settings, the shared runtime saves a checkpoint immediately before executing each recorded command.
+In both settings, the shared runtime saves a checkpoint immediately before executing each recorded tool call.
 
 \subsection{Microbenchmarks}
 \label{sec:eval-causal}
@@ -40,15 +40,15 @@ In both settings, the shared runtime saves a checkpoint immediately before execu
 We run the 400 fixed trajectories from \S\ref{sec:motivation-observations}
 three times per method (\system, Crab, DeltaBox, BranchFS, and \trycmd;
 6,000 runs). \system receives reported file paths; the others receive the
-faulty step, and Crab receives affected turns. We score removal of affected commands
+faulty step, and Crab receives affected turns. We score removal of affected tool calls
 and independent-work retention against injection records after rollback;
 Figure~\ref{fig:system-micro-recovery} supports the following three observations.
 
 \paragraph{Trajectory length.}
 In Figure~\ref{fig:system-micro-recovery}(a, d), trajectory length increases
-from 16 to 160 commands while four commands remain affected. \system withdraws
-four commands at every length and retains all independent work. At 160 commands,
-Crab, DeltaBox, and BranchFS withdraw 60.8, 120, and 160 commands, respectively.
+from 16 to 160 tool calls while four remain affected. \system withdraws
+four calls at every length and retains all independent work. At length 160,
+Crab, DeltaBox, and BranchFS withdraw 60.8, 120, and 160 calls, respectively.
 As trajectories grow, their scopes include more independent work despite the fixed affected set. Across 400 trajectories,
 \system retains 100\% of independent work, compared with 45.98\%,
 43.02\%, and 0\% for Crab, DeltaBox, and BranchFS, respectively.
@@ -68,25 +68,25 @@ As trajectories grow, their scopes include more independent work despite the fix
 
 \paragraph{Fault position.}
 Figure~\ref{fig:system-micro-recovery}(b, e) fixes trajectory length at
-160 commands and moves the fault from 10\% to 90\% of the trajectory.
-DeltaBox withdraws fewer commands, from 144 to 17, as the remaining suffix
+160 tool calls and moves the fault from 10\% to 90\% of the trajectory.
+DeltaBox withdraws fewer calls, from 144 to 17, as the remaining suffix
 becomes shorter, whereas \system continues to withdraw four affected
-commands and retains all independent commands. BranchFS withdraws all 160 commands
-at both positions, while Crab withdraws all commands in the affected turns.
+calls and retains all independent work. BranchFS withdraws all 160 calls
+at both positions, while Crab withdraws all calls in the affected turns.
 Rollback to an earlier checkpoint therefore discards more subsequent
-independent work; dependencies determine the recovery set for \system
+independent work; dependencies determine the rollback set for \system
 regardless of the tested fault position.
 
 \paragraph{Dependency fraction.}
 Figure~\ref{fig:system-micro-recovery}(c, f) fixes trajectory length at
-160 commands and increases the fraction of later commands affected.
-\system withdraws between one and 120 commands as dependencies spread,
+160 tool calls and increases the fraction of later calls affected.
+\system withdraws between one and 120 calls as dependencies spread,
 while DeltaBox continues to withdraw 120. \system retains all independent
-commands throughout. \trycmd withdraws only one command even as the affected
+calls throughout. \trycmd withdraws only one call even as the affected
 set grows, leaving dependent effects active. Across all 1,200 runs per
-method, \system, Crab, DeltaBox, and BranchFS remove all affected commands;
-\trycmd removes 15.78\% on average and removes all affected commands in 30 runs
-(2.5\%), all without dependent commands.
+method, \system, Crab, DeltaBox, and BranchFS remove all affected calls;
+\trycmd removes 15.78\% on average and clears the affected set in 30 runs
+(2.5\%), all without subsequent dependents.
 
 \subsection{Real-World Evaluation}
 \label{sec:eval-agent}
@@ -94,17 +94,17 @@ method, \system, Crab, DeltaBox, and BranchFS remove all affected commands;
 \paragraph{Workloads and setup.}
 We run SWE-agent and Codex with GPT-6 Luna at maximum reasoning effort on
 300 SWE-Bench Lite tasks~\cite{swebench} and 241 Terminal-Bench tasks~\cite{tbench}.
-Before each task, the agent executes a fixed sequence of commands, one per turn.
-A faulty command writes an incorrect value. A later command reads that value
+Before each task, the agent makes a fixed sequence of tool calls, one per turn.
+One call writes an incorrect value. A later call reads that value
 and writes a derived file. A check then fails and leaves its result in agent context.
-The agent writes two independent notes, one before the faulty command and one after it.
+The agent writes two independent notes, one before the faulty call and one after it.
 For rollback, \system receives only the affected file paths. The baselines
 receive the faulty step, and Crab also receives the affected turns.
 After rollback, the agent resumes the task.
 
 \paragraph{Cost accounting.}
 For cost and component comparisons, we pair successful runs with complete
-cost records under the same task, image, model, fault seed, recovery contract,
+cost records under the same task, image, model, fault seed, rollback contract,
 and budgets. For SWE-Bench Lite, \trycmd success is determined by the task tests.
 We pool infrastructure variants for Crab and \trycmd.
 For each baseline, token savings are $100(1-\sum C_{\mathrm{Lancet}}/\sum C_{\mathrm{baseline}})$
@@ -141,7 +141,7 @@ The checkpoint before the faulty write contains the first note.
 Rollback to that checkpoint discards the second note, so the agent spends tokens
 writing that note again. \system keeps both notes,
 removes the derived file, and removes the failed check and its result
-from agent context. With \trycmd, the effects of dependent commands can
+from agent context. With \trycmd, the effects of dependent tool calls can
 survive rollback. Compared with \trycmd, \system saves 52.70\% of tokens
 with SWE-agent and 52.12\% with Codex on SWE-Bench Lite. On Terminal-Bench,
 savings are 19.41\% and 13.23\%.
@@ -152,7 +152,7 @@ SWE-Bench Lite with SWE-agent and Codex, and by 16.46\% and 10.05\%
 on Terminal-Bench (Figure~\ref{fig:realworld-cost-savings}(e--h)).
 On those 175 Terminal-Bench tasks, SWE-agent uses 44.69\% fewer tokens,
 while mean workflow time falls from 870.70\,s to 727.40\,s. This time
-includes command execution and final verification.
+includes tool execution and final verification.
 
 Across both benchmarks and agents, time savings range from 0.66\% to
 34.83\% against Crab, from 11.35\% to 45.93\% against BranchFS, and
@@ -166,7 +166,7 @@ Most of this time saving occurs during agent execution as the task continues
 \subsection{Breakdown}
 \label{sec:eval-breakdown}
 
-We examine workflow stages, rollback variants, and tracer memory growth as commands accumulate.
+We examine workflow stages, rollback variants, and tracer memory growth as tool calls accumulate.
 
 \subsubsection{Time Breakdown}
 \label{sec:eval-time-breakdown}
@@ -175,7 +175,7 @@ We next examine which workflow stages contribute to the time savings.
 For both agents, setup/replay contributes about $2/3$ of the total time
 saved over DeltaBox on SWE-Bench Lite. On Terminal-Bench, agent execution
 contributes about $4/5$ (Figure~\ref{fig:runtime-stage-cost}).
-Agent execution covers model calls and commands. Final verification measures
+Agent execution covers model inference and tool execution. Final verification measures
 the time taken by the benchmark to check the completed task.
 
 \begin{figure}[t]
@@ -213,7 +213,7 @@ These reductions of 14.46\% and 9.97\% account for 78.8\% and
 85.4\% of the total time saved over DeltaBox on Terminal-Bench. With SWE-agent, setup/replay saves about 24\,s per task over DeltaBox on
 each benchmark. During agent execution, the saving grows from about
 10\,s on SWE-Bench Lite to 113\,s on Terminal-Bench. At this stage
-the agent can reuse independent file updates and command results.
+the agent can reuse independent file updates and tool results.
 Compared with \trycmd, agent execution time falls by 33.51--63.32\% on
 SWE-Bench Lite and by 13.79--25.37\% on Terminal-Bench for the two agents.
 
@@ -247,12 +247,12 @@ On SWE-Bench Lite, agents using synchronized rollback complete 95.0\% of tasks
 with SWE-agent and 96.0\% with Codex, compared with 35.3\% and 10.0\%
 for context-only rollback. On Terminal-Bench, the corresponding task
 success rates are 86.3\% versus 0\% and 92.5\% versus 2.9\%, respectively
-(Figure~\ref{fig:recovery-ablation}(a)). After context-only rollback, later commands can still read faulty file versions even though the context no longer records how they arose. Synchronized rollback removes those changes before the agent resumes.
+(Figure~\ref{fig:recovery-ablation}(a)). After context-only rollback, later tool calls can still read faulty file versions even though the context no longer records how they arose. Synchronized rollback removes those changes before the agent resumes.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{FIG-State-Tracer-Memory.pdf}
-\caption{\textbf{State tracer memory by command count.} (a) Growth over
+\caption{\textbf{State tracer memory as tool calls accumulate.} (a) Growth over
 each empty session. (b) Total process RSS.}
 \label{fig:tracer-memory}
 \end{figure}
@@ -278,15 +278,15 @@ each empty session. (b) Total process RSS.}
 
 \paragraph{File-only rollback increases token use.}
 File-only rollback retains earlier results in the agent
-context, including results from commands whose file changes were undone.
+context, including results from tool calls whose file changes were undone.
 Compared with file-only rollback, synchronized rollback saves
 56.6\% and 64.8\% of tokens on SWE-Bench Lite with SWE-agent and Codex,
 and 41.53\% and 37.71\% on Terminal-Bench, respectively
 (Figure~\ref{fig:recovery-ablation}(c)). The corresponding workflow-time
 savings are 31.71\%, 52.32\%, 26.65\%, and 27.69\%
 (Figure~\ref{fig:recovery-ablation}(b)) for these pairs.
-Stale results can lead the agent to plan commands using discarded file
-versions. The state synchronizer uses shared command identifiers to remove
+Stale results can lead the agent to plan tool calls using discarded file
+versions. The state synchronizer uses shared tool-call identifiers to remove
 affected results while preserving independent edits and results.
 
 \subsubsection{Graph memory breakdown}
@@ -295,8 +295,8 @@ affected results while preserving independent edits and results.
 \paragraph{Setup.}
 We compare an in-memory graph, which retains access records and edges in
 memory, with \system using its journal and disk index. Each receives 10,000 synthetic
-command records, describing a write to a new path and, after the first, a read
-of the preceding path. We disable filesystem checkpoints and perform no rollback.
+tool-call records. Each describes a write to a new path and, after the first
+record, a read of the preceding path. We disable filesystem checkpoints and perform no rollback.
 Across three fresh sessions per version, Figure~\ref{fig:tracer-memory} reports
 median process resident set size (RSS) and growth from each empty session.
 
@@ -304,18 +304,18 @@ median process resident set size (RSS) and growth from each empty session.
 The in-memory graph implementation has a smaller empty session, using 24.56\,MiB versus
 27.09\,MiB for \system (Figure~\ref{fig:tracer-memory}(b)).
 With little history to retain, the additional machinery for journaling and
-indexing raises the initial footprint. At 1,000 commands, total RSS is still
+indexing raises the initial footprint. At 1,000 tool calls, total RSS is still
 lower with the in-memory graph: 25.46\,MiB compared with 27.52\,MiB for \system in the same setting.
 
 \paragraph{Memory growth without checkpoints.}
-As commands accumulate, the in-memory graph retains their accesses and edges.
-From 1,000 to 10,000 commands, its RSS grows by 14.26\,MiB, while \system
+As tool calls accumulate, the in-memory graph retains their accesses and edges.
+From 1,000 to 10,000 calls, its RSS grows by 14.26\,MiB, while \system
 adds 2.22\,MiB. The disk index lets each new read find its preceding writer
 without loading the full graph. Older records remain available after leaving
 memory, independently of filesystem checkpoint creation. Over the complete
 chain, \system adds 2.65\,MiB versus 15.16\,MiB (82.5\% less growth).
 This offsets the larger starting footprint, bringing final RSS to 29.74 versus
-39.72\,MiB (25.1\% lower). Reopening each session recovered all 10,000 nodes
+39.72\,MiB (25.1\% lower). Reopening each session reloaded all 10,000 nodes
 and the expected edges at sampled steps. These results show that \system
 keeps graph memory overhead low on this trajectory without requiring
 filesystem checkpoints.
@@ -333,7 +333,7 @@ evaluation builds and runs the original implementations of
 DeltaBox, BranchFS, and \trycmd{} from source. Partial-update tests make five synced 4\,KiB
 edits to a 1\,MiB file, checkpointing after each edit. Checkpoint tests use
 100 target files and overwrite ten 4\,KiB seed files before each checkpoint,
-at depths of 1, 10, 30, 50, and 100. Commands run serially, and workflow
+at depths of 1, 10, 30, 50, and 100. File updates and checkpoints run serially, and workflow
 time includes the full pause from each checkpoint request until execution resumes.
 We average twenty timing runs;
 resource overhead measures growth across ten matched pairs of runs with and without checkpoints.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One Figure-1-style trajectory with distinct recovery-scope colors and lines."""
+"""One Figure-1-style trajectory with distinct rollback-scope colors and lines."""
 from pathlib import Path
 import json
 import re
@@ -16,7 +16,7 @@ from pptx.enum.dml import MSO_LINE_DASH_STYLE
 SCOPES = {
     "effects": dict(label="Selected effects", pattern="1.2 3.0",
                     color="7A3E9D", ppt=MSO_LINE_DASH_STYLE.SQUARE_DOT),
-    "temporal": dict(label="Pre-command", pattern="4 3",
+    "temporal": dict(label="Pre-call", pattern="4 3",
                      color="D55E00", ppt=MSO_LINE_DASH_STYLE.DASH),
     "turn": dict(label="Turn checkpoint", pattern="7 3 1.2 3",
                  color="0072B2", ppt=MSO_LINE_DASH_STYLE.DASH_DOT),
@@ -89,7 +89,7 @@ def draw():
     calls = ["write B", "write C", "write D", "write A", "write E", "read A"]
     for i, (x, label) in enumerate(zip(positions, calls)):
         state = "root" if i == 3 else "selected" if i == 5 else "retained"
-        style.box(s, x, 1.55, 1.02, .64, f"Command {i+1}\n{label}", state=state,
+        style.box(s, x, 1.55, 1.02, .64, f"Tool call {i+1}\n{label}", state=state,
                   size=13, bold=i == 3,
                   lw=FAULT_LINE_WIDTH if i == 3 else CALL_LINE_WIDTH)
         status = "fault" if i == 3 else "affected" if i == 5 else "valid"
@@ -104,7 +104,7 @@ def draw():
     legend(s, "branch", 4.55, 3.60)
 
     report = dict(
-        title="Recovery granularity on one six-command trajectory",
+        title="Rollback granularity on one six-call trajectory",
         calls=calls, turns=[[0, 1], [2, 3], [4, 5]],
         faulty_calls=[3], affected_calls=[3, 5],
         independent_calls=[0, 1, 2, 4], filesystem_edges=[[3, 5]],
@@ -123,11 +123,11 @@ def draw():
         shared_style="../design-workflow/generate_diagrams.py",
     )
     notes = (
-        "Six commands across three turns. Command 4 (write A) is faulty, Command 6 (read A) is affected, "
-        "and all other commands are independent. Four colored outline styles show "
-        "selected invocation effects, the suffix from Checkpoint 2 before Command 4, "
+        "Six tool calls across three turns. Tool call 4 (write A) is faulty, Tool call 6 (read A) is affected, "
+        "and all other tool calls are independent. Four colored outline styles show "
+        "selected invocation effects, the suffix from Checkpoint 2 before Tool call 4, "
         "the suffix from Checkpoint 1 at the start of Turn 2, and the branch "
-        "created before Command 1."
+        "created before Tool call 1."
     )
     result = style.finish(s, "Lancet-Recovery-Granularity.pptx",
                           "FIG-Recovery-Granularity.pdf", notes, report)
@@ -139,11 +139,11 @@ def draw():
                         OUT.parents[1]/"img"/f"FIG-Recovery-Granularity.{ext}")
     (OUT/"figure-data.json").write_text(json.dumps(report, indent=2)+"\n")
     (OUT/"preview.html").write_text(
-        '<!doctype html><meta charset="utf-8"><title>Recovery granularity</title>'
+        '<!doctype html><meta charset="utf-8"><title>Rollback granularity</title>'
         '<style>body{margin:24px;background:white}img{display:block;'
         'width:min(100%,1200px);height:auto;margin:auto}</style>'
-        '<img src="FIG-Recovery-Granularity.svg" alt="One command sequence '
-        'with four recovery-scope outlines">\n')
+        '<img src="FIG-Recovery-Granularity.svg" alt="One tool call sequence '
+        'with four rollback-scope outlines">\n')
     print(f"Generated one trajectory with four outlines; "
           f"{result['native_shapes']} editable objects; no layout issues.")
 
